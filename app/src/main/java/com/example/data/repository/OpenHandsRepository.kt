@@ -122,9 +122,9 @@ class OpenHandsRepository(
         get() = prefs.getBoolean("keep_alive_enabled", false)
         set(value) = prefs.edit().putBoolean("keep_alive_enabled", value).apply()
 
-    /** Persisted appearance selection; defaults to following the system theme. */
+    /** Persisted appearance selection; fresh installs start in the Claude-style dark theme. */
     var themeMode: String
-        get() = prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"
+        get() = prefs.getString("theme_mode", "DARK") ?: "DARK"
         set(value) = prefs.edit().putString("theme_mode", value).apply()
 
     private var apiService: OpenHandsApiService = createApiService()

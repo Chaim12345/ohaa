@@ -38,7 +38,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps the user's OpenHands cloud sandboxes alive while the app is backgrounded" />
+                android:value="Keeps the user's cloud agent sandboxes alive while the app is backgrounded" />
         </service>
 
         <receiver
