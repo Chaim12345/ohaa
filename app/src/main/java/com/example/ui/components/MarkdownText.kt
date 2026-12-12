@@ -47,6 +47,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -176,7 +177,7 @@ private val inlineMarkdown =
  */
 internal fun markdownInline(
     source: String,
-    mono: androidx.compose.ui.text.font.FontFamily,
+    mono: FontFamily,
     codeBackground: Color,
     codeColor: Color,
     linkColor: Color,
@@ -711,8 +712,9 @@ fun parseEditDetail(detail: String?): Pair<List<String>, List<String>> {
 }
 
 /** Pulls the file path out of an "Editing /path/to/file" edit summary. */
-fun editPath(summary: String?): String? =
-    summary
-        ?.lineSequence()?.firstOrNull()
-        ?.removePrefix("Editing ")
-        ?.takeIf { it.isNotBlank() && it != summary.lineSequence().firstOrNull() }
+fun editPath(summary: String?): String? {
+    val first = summary?.lineSequence()?.firstOrNull() ?: return null
+    if (!first.startsWith("Editing ")) return null
+    val path = first.removePrefix("Editing ").trim()
+    return path.takeIf { it.isNotEmpty() }
+}
