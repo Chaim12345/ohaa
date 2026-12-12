@@ -12,11 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Api
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -144,11 +143,11 @@ fun OpenHandsApp(
       bottomBar = {
         if (uiState.selectedConversationId == null) {
           val destinations = listOf(
-              AppNavTab.DASHBOARD to ClaudeTab(Icons.Default.Dashboard, "Home", "nav_dashboard"),
+              AppNavTab.DASHBOARD to ClaudeTab(Icons.Outlined.Chat, "Home", "nav_dashboard"),
               AppNavTab.TASKS to ClaudeTab(
-                  Icons.AutoMirrored.Filled.FormatListBulleted, "Code", "nav_tasks"),
-              AppNavTab.RESOURCES to ClaudeTab(Icons.Default.Folder, "Resources", "nav_resources"),
-              AppNavTab.SETTINGS to ClaudeTab(Icons.Default.Settings, "Settings", "nav_settings"),
+                  Icons.Outlined.Terminal, "Code", "nav_tasks"),
+              AppNavTab.RESOURCES to ClaudeTab(Icons.Outlined.Folder, "Resources", "nav_resources"),
+              AppNavTab.SETTINGS to ClaudeTab(Icons.Outlined.Settings, "Settings", "nav_settings"),
           )
           ClaudeTabBar(
               tabs = destinations.map { it.second },
@@ -401,7 +400,12 @@ fun OpenHandsApp(
                 onSelectConversation = { id -> viewModel.selectConversation(id) },
                 onSelectTemplate = { template -> viewModel.applyTemplate(template) },
                 onRefresh = { viewModel.refreshConversations(notifySuccess = true) },
-                onOpenSettings = { viewModel.setTab(AppNavTab.SETTINGS) }
+                onOpenSettings = { viewModel.setTab(AppNavTab.SETTINGS) },
+                // A typed prompt carries straight into task setup, Claude-style.
+                onSubmitPrompt = { text ->
+                  viewModel.updateNewTaskPrompt(text)
+                  viewModel.setTab(AppNavTab.NEW_TASK)
+                }
             )
           }
           AppNavTab.TASKS -> {
@@ -538,4 +542,3 @@ fun OpenHandsApp(
     }
   }
 }
-
