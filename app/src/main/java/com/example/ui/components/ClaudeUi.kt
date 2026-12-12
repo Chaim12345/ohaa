@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,12 +30,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalClaudeFonts
 
 /**
  * One destination in [ClaudeTabBar]. [longPressHint] is not rendered; it exists
@@ -58,6 +64,7 @@ fun ClaudeTabBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+  val haptics = LocalHapticFeedback.current
   Column(modifier = modifier.fillMaxWidth().testTag("bottom_nav_bar")) {
     HorizontalHairline()
     Row(
@@ -76,7 +83,11 @@ fun ClaudeTabBar(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .clickable { onSelect(index) }
+                .clickable {
+                    // A faint tick confirms the tap, like Claude's native tabs.
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelect(index)
+                }
                 .padding(horizontal = 14.dp, vertical = 2.dp)
                 .testTag(tab.tag),
         ) {
@@ -193,6 +204,7 @@ fun ClaudeChip(
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     mono: Boolean = false,
 ) {
+  val fonts = LocalClaudeFonts.current
   Surface(
       color = MaterialTheme.colorScheme.surfaceVariant,
       shape = CircleShape,
@@ -204,7 +216,7 @@ fun ClaudeChip(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         color = tint,
-        fontFamily = if (mono) com.example.ui.theme.ClaudeMono else null,
+        fontFamily = if (mono) fonts.mono else null,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
     )
   }
@@ -287,4 +299,35 @@ fun ClaudeDialog(
             { TextButton(onClick = onDismiss) { Text(dismissLabel) } }
         } else null,
     )
+}
+
+/**
+ * The Claude starburst: thin round-capped rays radiating from a small core.
+ * Used as the app mark on Home, in empty states and (as a static vector) in the
+ * launcher icon.
+ */
+@Composable
+fun ClaudeStarburst(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    rays: Int = 12,
+) {
+    Canvas(modifier = modifier) {
+        val radius = size.minDimension / 2f
+        val inner = radius * 0.16f
+        val outer = radius * 0.96f
+        val strokeWidth = radius * 0.15f
+        repeat(rays.coerceAtLeast(4)) { index ->
+            val angle = Math.toRadians((360.0 / rays.coerceAtLeast(4)) * index - 90.0)
+            val cosA = kotlin.math.cos(angle).toFloat()
+            val sinA = kotlin.math.sin(angle).toFloat()
+            drawLine(
+                color = color,
+                start = Offset(center.x + cosA * inner, center.y + sinA * inner),
+                end = Offset(center.x + cosA * outer, center.y + sinA * outer),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
 }

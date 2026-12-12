@@ -100,10 +100,16 @@ fun MyApplicationTheme(
   content: @Composable () -> Unit,
 ) {
   val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-  CompositionLocalProvider(LocalAppIsDark provides darkTheme) {
+  // Downloadable Google fonts (Source Serif 4 / Inter / JetBrains Mono) with a
+  // graceful fall back to the platform families when the provider is missing.
+  val fonts = rememberClaudeFontSet()
+  CompositionLocalProvider(
+      LocalAppIsDark provides darkTheme,
+      LocalClaudeFonts provides fonts,
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
-      typography = Typography,
+      typography = claudeTypography(fonts),
       shapes = ClaudeShapes,
       content = content,
     )
