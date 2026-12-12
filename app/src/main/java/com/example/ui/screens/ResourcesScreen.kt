@@ -825,7 +825,7 @@ private fun AddSecretDialog(
     var description by remember { mutableStateOf("") }
     // The cloud API rejects names outside [A-Za-z_][A-Za-z0-9_]*; catching it
     // here avoids a round-trip that ends in a raw validation error.
-    val nameValid = name.isEmpty() || SECRET_NAME_PATTERN.matches(name)
+    val nameValid = name.isEmpty() || isValidSecretName(name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -877,3 +877,5 @@ private fun AddSecretDialog(
 }
 
 private val SECRET_NAME_PATTERN = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
+
+internal fun isValidSecretName(name: String): Boolean = SECRET_NAME_PATTERN.matches(name)
