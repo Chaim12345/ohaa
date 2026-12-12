@@ -92,6 +92,38 @@ class TempFullSweepTest {
   }
 
   @Test
+  fun model_sheet() =
+      shot("model_sheet", dark = false) {
+        com.example.ui.screens.ModelSheet(
+            isAcp = true,
+            currentModel = "claude-sonnet-4.5",
+            profiles = emptyList(),
+            acpModels =
+                listOf(
+                    com.example.data.model.AcpModelInfoDto(
+                        modelId = "claude-sonnet-4.5",
+                        name = "Claude Sonnet 4.5",
+                        description = "Balanced speed and depth",
+                    ),
+                    com.example.data.model.AcpModelInfoDto(
+                        modelId = "claude-opus-4.5",
+                        name = "Claude Opus 4.5",
+                        description = "Deepest reasoning",
+                    ),
+                ),
+            catalogModels = emptyList(),
+            efforts = emptyList(),
+            currentEffort = "high",
+            isBusy = false,
+            onSwitchProfile = {},
+            onSwitchModel = {},
+            onSwitchEffort = {},
+            onSearchModels = {},
+            onDismiss = {},
+        )
+      }
+
+  @Test
   fun tab_bar() =
       shot("tab_bar", dark = false) {
         Column {

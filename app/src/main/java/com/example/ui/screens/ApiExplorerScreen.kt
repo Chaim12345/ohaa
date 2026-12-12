@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,7 +100,13 @@ fun ApiExplorerScreen(
                 OutlinedButton(onClick = { methodMenu = true }, modifier = Modifier.testTag("explorer_method")) {
                     Text(method)
                 }
-                DropdownMenu(expanded = methodMenu, onDismissRequest = { methodMenu = false }) {
+                DropdownMenu(
+                    expanded = methodMenu,
+                    onDismissRequest = { methodMenu = false },
+                    shape = RoundedCornerShape(14.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp
+                ) {
                     listOf("GET", "POST", "PUT", "PATCH", "DELETE").forEach {
                         DropdownMenuItem(text = { Text(it) }, onClick = { method = it; methodMenu = false })
                     }

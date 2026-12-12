@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ClaudeDialog
 import com.example.ui.components.ClaudeHeader
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
@@ -606,18 +607,15 @@ private fun SecretsSection(
     }
 
     if (pendingDelete != null) {
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete secret?") },
-            text = { Text("This permanently removes the secret from your cloud workspace.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDelete(pendingDelete!!)
-                    pendingDelete = null
-                }) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+        ClaudeDialog(
+            title = "Delete secret?",
+            subtitle = "This permanently removes the secret from your cloud workspace.",
+            onDismiss = { pendingDelete = null },
+            confirmLabel = "Delete",
+            destructive = true,
+            onConfirm = {
+                onDelete(pendingDelete!!)
+                pendingDelete = null
             }
         )
     }
@@ -751,18 +749,16 @@ private fun SandboxesSection(
     }
 
     if (revealedSecret != null) {
-        AlertDialog(
-            onDismissRequest = onClearRevealed,
-            title = { Text("Secret value", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-            text = {
-                Text(
-                    text = revealedSecret,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp
-                )
-            },
-            confirmButton = { TextButton(onClick = onClearRevealed) { Text("Close") } }
-        )
+        ClaudeDialog(
+            title = "Secret value",
+            onDismiss = onClearRevealed
+        ) {
+            Text(
+                text = revealedSecret,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp
+            )
+        }
     }
 }
 
@@ -839,10 +835,15 @@ private fun AddSecretDialog(
     // here avoids a round-trip that ends in a raw validation error.
     val nameValid = name.isEmpty() || isValidSecretName(name)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add secret", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-        text = {
+    ClaudeDialog(
+        title = "Add secret",
+        subtitle = "Stored in your cloud workspace and injected into sandboxes.",
+        onDismiss = onDismiss,
+        confirmLabel = "Save",
+        confirmEnabled = name.isNotBlank() && nameValid && value.isNotBlank(),
+        confirmModifier = Modifier.testTag("secret_save_button"),
+        onConfirm = { if (name.isNotBlank() && nameValid && value.isNotBlank()) onSave(name, value, description.ifBlank { null }) },
+    ) {
             Column {
                 OutlinedTextField(
                     value = name,
@@ -872,20 +873,7 @@ private fun AddSecretDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { if (name.isNotBlank() && nameValid && value.isNotBlank()) onSave(name, value, description.ifBlank { null }) },
-                enabled = name.isNotBlank() && nameValid && value.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.testTag("secret_save_button")
-            ) { Text("Save", color = MaterialTheme.colorScheme.onPrimary) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-        shape = RoundedCornerShape(18.dp)
-    )
+    }
 }
 
 private val SECRET_NAME_PATTERN = Regex("^[A-Za-z_][A-Za-z0-9_]*$")

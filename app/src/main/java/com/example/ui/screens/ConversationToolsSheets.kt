@@ -52,6 +52,13 @@ import com.example.data.model.GitCommitDto
 import com.example.data.model.GitDiffDto
 import com.example.data.model.LlmModelDto
 import com.example.data.model.ProfileInfoDto
+import com.example.ui.components.ClaudeDialog
+import com.example.ui.components.ClaudeSectionLabel
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 
 private val sheetShape = RoundedCornerShape(18.dp)
 
@@ -61,33 +68,18 @@ private fun SheetScaffold(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("sheet_close")) {
-                Text("Close")
-            }
-        },
-        title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-        text = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-            ) { content() }
-        },
-        shape = sheetShape,
-    )
+    ClaudeDialog(
+        title = title,
+        onDismiss = onDismiss,
+        maxHeight = 420.dp,
+    ) { content() }
 }
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+    ClaudeSectionLabel(
+        text = text,
+        modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)
     )
 }
 
@@ -100,23 +92,34 @@ private fun SelectableRow(
     testTag: String,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                else Color.Transparent
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                else MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .testTag(testTag)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontSize = 13.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (enabled) {
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                } else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -130,6 +133,14 @@ private fun SelectableRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }

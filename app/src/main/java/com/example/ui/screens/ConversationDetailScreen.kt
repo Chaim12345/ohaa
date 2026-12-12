@@ -68,6 +68,7 @@ import com.example.data.model.AgentEvent
 import com.example.data.model.ConversationStatus
 import com.example.data.model.GitChange
 import com.example.data.model.OpenHandsConversation
+import com.example.ui.components.ClaudeDialog
 import com.example.ui.components.EventItemView
 import com.example.ui.components.EdgeFadeRow
 import com.example.ui.components.StatusBadge
@@ -302,7 +303,10 @@ fun ConversationDetailScreen(
                         }
                         DropdownMenu(
                             expanded = showOverflow,
-                            onDismissRequest = { showOverflow = false }
+                            onDismissRequest = { showOverflow = false },
+                            shape = RoundedCornerShape(14.dp),
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
                         ) {
                             DropdownMenuItem(
                                 text = { Text("Changed files") },
@@ -750,62 +754,43 @@ fun ConversationDetailScreen(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete conversation?") },
-            text = {
-                Text(
-                    "This permanently removes the conversation and its sandbox from " +
-                        "OpenHands Cloud. This cannot be undone."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteConfirm = false
-                        onDelete()
-                    },
-                    modifier = Modifier.testTag("confirm_delete_button")
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+        ClaudeDialog(
+            title = "Delete conversation?",
+            subtitle = "This permanently removes the conversation and its sandbox from " +
+                "OpenHands Cloud. This cannot be undone.",
+            onDismiss = { showDeleteConfirm = false },
+            confirmLabel = "Delete",
+            destructive = true,
+            confirmModifier = Modifier.testTag("confirm_delete_button"),
+            onConfirm = {
+                showDeleteConfirm = false
+                onDelete()
             }
         )
     }
 
     if (showRename) {
-        AlertDialog(
-            onDismissRequest = { showRename = false },
-            title = { Text("Rename conversation", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-            text = {
-                OutlinedTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    singleLine = true,
-                    placeholder = { Text("Conversation title") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("rename_input")
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showRename = false
-                        onRename(renameText.trim())
-                    },
-                    enabled = renameText.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.testTag("confirm_rename_button")
-                ) { Text("Save", color = MaterialTheme.colorScheme.onPrimary) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRename = false }) { Text("Cancel") }
+        ClaudeDialog(
+            title = "Rename conversation",
+            onDismiss = { showRename = false },
+            confirmLabel = "Save",
+            confirmEnabled = renameText.isNotBlank(),
+            confirmModifier = Modifier.testTag("confirm_rename_button"),
+            onConfirm = {
+                showRename = false
+                onRename(renameText.trim())
             }
-        )
+        ) {
+            OutlinedTextField(
+                value = renameText,
+                onValueChange = { renameText = it },
+                singleLine = true,
+                placeholder = { Text("Conversation title") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("rename_input")
+            )
+        }
     }
 }
 

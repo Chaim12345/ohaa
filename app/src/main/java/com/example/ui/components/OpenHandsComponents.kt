@@ -346,7 +346,8 @@ fun EventItemView(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (isExpanded) "Thinking" else "Thinking · " + event.content.lineSequence().firstOrNull().orEmpty(),
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
+                                fontFamily = FontFamily.Serif,
                                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -379,7 +380,8 @@ fun EventItemView(
                         else -> Triple(Icons.Default.Article, "Output", MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     val shortArg = event.content.lineSequence().firstOrNull().orEmpty().take(80)
-                    Column(modifier = modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Column(modifier = modifier.fillMaxWidth()) {
+                        HorizontalHairline()
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -400,8 +402,9 @@ fun EventItemView(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = toolLabel,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                letterSpacing = 0.6.sp,
                                 color = tint
                             )
                             Spacer(modifier = Modifier.width(8.dp))

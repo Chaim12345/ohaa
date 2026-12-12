@@ -19,6 +19,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -201,4 +208,83 @@ fun ClaudeChip(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
     )
   }
+}
+
+/**
+ * Claude-style modal: serif title over a hairline, scrollable body, and pill
+ * actions. Keeps AlertDialog so behaviour (back button, focus, tests) stays put.
+ */
+@Composable
+fun ClaudeDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    confirmLabel: String? = null,
+    onConfirm: (() -> Unit)? = null,
+    confirmEnabled: Boolean = true,
+    confirmModifier: Modifier = Modifier,
+    dismissLabel: String = "Cancel",
+    destructive: Boolean = false,
+    maxHeight: Dp = 460.dp,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        title = {
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (subtitle != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                HorizontalHairline()
+            }
+        },
+        text = content?.let { body ->
+            {
+                // No verticalScroll here: sheet bodies own a LazyColumn, and nesting
+                // the two throws on infinite height constraints.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxHeight)
+                ) { body() }
+            }
+        },
+        confirmButton = {
+            if (confirmLabel != null) {
+                Button(
+                    onClick = { onConfirm?.invoke() },
+                    enabled = confirmEnabled,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (destructive) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.primary
+                    ),
+                    modifier = confirmModifier
+                ) {
+                    Text(confirmLabel, color = MaterialTheme.colorScheme.onPrimary)
+                }
+            } else {
+                TextButton(onClick = onDismiss, modifier = Modifier.testTag("sheet_close")) {
+                    Text("Close")
+                }
+            }
+        },
+        dismissButton = if (confirmLabel != null) {
+            { TextButton(onClick = onDismiss) { Text(dismissLabel) } }
+        } else null,
+    )
 }

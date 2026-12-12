@@ -54,6 +54,8 @@ import com.example.data.model.RuntimeLlmModelDto
 import com.example.data.model.RuntimeSettingsDto
 import com.example.data.model.SubAgentDto
 import com.example.data.model.ToolCatalogEntryDto
+import com.example.ui.components.ClaudeDialog
+import androidx.compose.foundation.shape.CircleShape
 
 private val sheetShape = RoundedCornerShape(18.dp)
 
@@ -63,19 +65,11 @@ private fun SheetScaffold(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("sheet_close")) {
-                Text("Close")
-            }
-        },
-        title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-        text = {
-            Box(modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp)) { content() }
-        },
-        shape = sheetShape,
-    )
+    ClaudeDialog(
+        title = title,
+        onDismiss = onDismiss,
+        maxHeight = 440.dp,
+    ) { content() }
 }
 
 @Composable
@@ -99,7 +93,7 @@ private fun ActionChip(label: String, tag: String, enabled: Boolean = true, onCl
     Surface(
         color = if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(12.dp),
+        shape = CircleShape,
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
             .testTag(tag)
@@ -139,7 +133,8 @@ fun AdvancedRuntimeSheet(
             Text(
                 "Confirmation policy",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -153,7 +148,8 @@ fun AdvancedRuntimeSheet(
             Text(
                 "Security analyzer",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -167,7 +163,8 @@ fun AdvancedRuntimeSheet(
             Text(
                 "Runtime maintenance",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -178,7 +175,8 @@ fun AdvancedRuntimeSheet(
             Text(
                 "Runtime LLM providers",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -198,7 +196,8 @@ fun AdvancedRuntimeSheet(
                 Text(
                     "Models",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
                 )
                 runtimeModels.forEach { m ->
@@ -269,7 +268,8 @@ fun ToolsSheet(
                 Text(
                     "Sub-agents",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
                 subAgents.forEach { a ->
@@ -299,7 +299,8 @@ fun ToolsSheet(
                 Text(
                     "Bash history",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                 )
                 bashEvents.forEach { ev ->
@@ -366,7 +367,8 @@ fun RuntimeSkillsSheet(
             Text(
                 "Installed skills",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
             if (skills.isEmpty()) {
@@ -379,7 +381,8 @@ fun RuntimeSkillsSheet(
             Text(
                 "Installed plugins",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
             if (plugins.isEmpty()) {
@@ -391,7 +394,8 @@ fun RuntimeSkillsSheet(
                 Text(
                     "Cloud skill catalog",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                 )
                 cloudSkills.forEach { s ->
@@ -402,7 +406,8 @@ fun RuntimeSkillsSheet(
             Text(
                 "Marketplace preview",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -439,7 +444,8 @@ fun RuntimeSkillsSheet(
             Text(
                 "MCP OAuth",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
             OutlinedTextField(
@@ -481,7 +487,8 @@ fun RuntimeSkillsSheet(
             Text(
                 "Invoke MCP tool",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
             OutlinedTextField(
@@ -584,7 +591,8 @@ fun SubConversationSheet(
             Text(
                 "Children",
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
             if (children.isEmpty()) {
