@@ -2,33 +2,59 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// OpenHands Dark Theme Palette
-val OpenHandsBackgroundDark = Color(0xFF0D1117)
-val OpenHandsSurfaceDark = Color(0xFF161B22)
-val OpenHandsSurfaceVariantDark = Color(0xFF21262D)
-val OpenHandsBorderDark = Color(0xFF30363D)
-val OpenHandsPrimaryDark = Color(0xFF58A6FF)
-val OpenHandsSecondaryDark = Color(0xFFA371F7)
-val OpenHandsTertiaryDark = Color(0xFF56D364)
-val OpenHandsTextPrimaryDark = Color(0xFFF0F6FC)
-val OpenHandsTextSecondaryDark = Color(0xFF8B949E)
-val OpenHandsTerminalBg = Color(0xFF090D13)
+// Claude (Anthropic) mobile palette: warm paper, clay accent, ink text.
+// Light: cream background, white/beige surfaces. Dark: warm charcoal, never blue-black.
 
-// Status Colors
-val StatusWorking = Color(0xFFF0883E)
-val StatusReady = Color(0xFF3FB950)
-val StatusWaiting = Color(0xFFD29922)
-val StatusError = Color(0xFFF85149)
-val StatusPaused = Color(0xFF8B949E)
+val ClaudeClay = Color(0xFFD97757)
+val ClaudeClayPressed = Color(0xFFBC5A3C)
+val ClaudeClaySoft = Color(0xFFF4E2D6)
 
-// Light Palette (high-contrast clean developer aesthetic)
-val OpenHandsBackgroundLight = Color(0xFFF6F8FA)
-val OpenHandsSurfaceLight = Color(0xFFFFFFFF)
-val OpenHandsSurfaceVariantLight = Color(0xFFEAEEF2)
-val OpenHandsBorderLight = Color(0xFFD0D7DE)
-val OpenHandsPrimaryLight = Color(0xFF0969DA)
-val OpenHandsSecondaryLight = Color(0xFF8250DF)
-val OpenHandsTertiaryLight = Color(0xFF1A7F37)
-val OpenHandsTextPrimaryLight = Color(0xFF1F2328)
-val OpenHandsTextSecondaryLight = Color(0xFF656D76)
+val ClaudeBackgroundLight = Color(0xFFFAF9F5)
+val ClaudeSurfaceLight = Color(0xFFFFFFFF)
+val ClaudeSurfaceVariantLight = Color(0xFFF0EEE6)
+val ClaudeBorderLight = Color(0xFFE4DFD1)
+val ClaudeInkLight = Color(0xFF23201B)
+val ClaudeMutedLight = Color(0xFF716C60)
 
+val ClaudeBackgroundDark = Color(0xFF211F1D)
+val ClaudeSurfaceDark = Color(0xFF2C2A27)
+val ClaudeSurfaceVariantDark = Color(0xFF38352F)
+val ClaudeBorderDark = Color(0xFF4A463E)
+val ClaudeInkDark = Color(0xFFF4F0E6)
+val ClaudeMutedDark = Color(0xFFAAA296)
+
+// Code blocks stay dark warm charcoal in both themes (like Claude).
+val ClaudeCodeBg = Color(0xFF211F1C)
+val ClaudeCodeHeaderBg = Color(0xFF2E2B27)
+val ClaudeCodeText = Color(0xFFEDE6D6)
+val ClaudeCodeMuted = Color(0xFFA39C8D)
+
+// Status colors, warmed to match the clay/olive paper palette.
+val StatusWorking = Color(0xFFD97757)
+val StatusReady = Color(0xFF6B9A5B)
+val StatusWaiting = Color(0xFFB98A2F)
+val StatusError = Color(0xFFBF4A3E)
+val StatusPaused = Color(0xFF8A8578)
+
+// Legacy OpenHands_* names kept as aliases so existing references keep compiling;
+// they now point at the Claude palette instead of the old GitHub-blue one.
+val OpenHandsBackgroundDark = ClaudeBackgroundDark
+val OpenHandsSurfaceDark = ClaudeSurfaceDark
+val OpenHandsSurfaceVariantDark = ClaudeSurfaceVariantDark
+val OpenHandsBorderDark = ClaudeBorderDark
+val OpenHandsPrimaryDark = ClaudeClay
+val OpenHandsSecondaryDark = Color(0xFF9C8A6D)
+val OpenHandsTertiaryDark = StatusReady
+val OpenHandsTextPrimaryDark = ClaudeInkDark
+val OpenHandsTextSecondaryDark = ClaudeMutedDark
+val OpenHandsTerminalBg = ClaudeCodeBg
+
+val OpenHandsBackgroundLight = ClaudeBackgroundLight
+val OpenHandsSurfaceLight = ClaudeSurfaceLight
+val OpenHandsSurfaceVariantLight = ClaudeSurfaceVariantLight
+val OpenHandsBorderLight = ClaudeBorderLight
+val OpenHandsPrimaryLight = ClaudeClay
+val OpenHandsSecondaryLight = Color(0xFF9C8A6D)
+val OpenHandsTertiaryLight = StatusReady
+val OpenHandsTextPrimaryLight = ClaudeInkLight
+val OpenHandsTextSecondaryLight = ClaudeMutedLight

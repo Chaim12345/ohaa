@@ -40,8 +40,9 @@ object ApiClient {
         baseUrlProvider: () -> String,
         apiKeyProvider: () -> String
     ): OpenHandsApiService {
+        // Never log bodies/headers: requests carry the Authorization bearer key.
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = HttpLoggingInterceptor.Level.NONE
         }
 
         val client = OkHttpClient.Builder()
@@ -85,8 +86,9 @@ object ApiClient {
             if (trimmed.startsWith("[")) {
                 val jsonArray = JSONArray(trimmed)
                 for (i in 0 until jsonArray.length()) {
-                    val itemStr = jsonArray.getJSONObject(i).toString()
-                    adapter.fromJson(itemStr)?.let { list.add(it) }
+                    // Batch responses contain null placeholders for unknown ids.
+                    val item = jsonArray.optJSONObject(i) ?: continue
+                    adapter.fromJson(item.toString())?.let { list.add(it) }
                 }
             } else if (trimmed.startsWith("{")) {
                 val jsonObject = JSONObject(trimmed)
@@ -98,8 +100,8 @@ object ApiClient {
                 }
                 if (array != null) {
                     for (i in 0 until array.length()) {
-                        val itemStr = array.getJSONObject(i).toString()
-                        adapter.fromJson(itemStr)?.let { list.add(it) }
+                        val item = array.optJSONObject(i) ?: continue
+                        adapter.fromJson(item.toString())?.let { list.add(it) }
                     }
                 } else {
                     // Single conversation object
@@ -116,30 +118,85 @@ object ApiClient {
         val list = mutableListOf<EventResponse>()
         try {
             val trimmed = rawJson.trim()
-            val adapter = moshi.adapter(EventResponse::class.java)
-            if (trimmed.startsWith("[")) {
-                val jsonArray = JSONArray(trimmed)
-                for (i in 0 until jsonArray.length()) {
-                    val itemStr = jsonArray.getJSONObject(i).toString()
-                    adapter.fromJson(itemStr)?.let { list.add(it) }
-                }
-            } else if (trimmed.startsWith("{")) {
-                val jsonObject = JSONObject(trimmed)
-                val array = when {
-                    jsonObject.has("events") -> jsonObject.getJSONArray("events")
-                    jsonObject.has("items") -> jsonObject.getJSONArray("items")
-                    else -> null
-                }
-                if (array != null) {
-                    for (i in 0 until array.length()) {
-                        val itemStr = array.getJSONObject(i).toString()
-                        adapter.fromJson(itemStr)?.let { list.add(it) }
+            val array = when {
+                trimmed.startsWith("[") -> JSONArray(trimmed)
+                trimmed.startsWith("{") -> {
+                    val jsonObject = JSONObject(trimmed)
+                    when {
+                        jsonObject.has("items") -> jsonObject.optJSONArray("items")
+                        jsonObject.has("events") -> jsonObject.optJSONArray("events")
+                        else -> null
                     }
                 }
+                else -> null
+            } ?: return list
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                list.add(parseEvent(item))
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
         return list
+    }
+
+    /** Joins the text parts of a V1 content array (`[{type:"text",text:"…"}]`). */
+    private fun contentPartsText(node: Any?): String {
+        return when (node) {
+            is String -> node
+            is JSONArray -> buildString {
+                for (i in 0 until node.length()) {
+                    val part = node.optJSONObject(i) ?: continue
+                    val text = part.optString("text").ifBlank { part.optString("content") }
+                    if (text.isNotBlank()) {
+                        if (isNotEmpty()) append("\n")
+                        append(text)
+                    }
+                }
+            }
+            else -> ""
+        }
+    }
+
+    private fun parseEvent(obj: JSONObject): EventResponse {
+        fun str(name: String): String? =
+            obj.optString(name).takeIf { it.isNotBlank() && it != "null" }
+
+        val actionObj = obj.optJSONObject("action")
+        val oldStr = actionObj?.optString("old_str")?.takeIf { it.isNotBlank() }
+        val newStr = actionObj?.optString("new_str")?.takeIf { it.isNotBlank() }
+        val actionDetail = when {
+            oldStr != null || newStr != null -> buildString {
+                if (oldStr != null) append("- ").append(oldStr)
+                if (newStr != null) {
+                    if (isNotEmpty()) append("\n")
+                    append("+ ").append(newStr)
+                }
+            }
+            else -> null
+        }
+        val path = actionObj?.optString("path")?.takeIf { it.isNotBlank() }
+        val summary = str("summary") ?: path?.let { "Edited $it" }
+
+        val observationObj = obj.optJSONObject("observation")
+        val observationText = contentPartsText(observationObj?.optJSONArray("content"))
+            .ifBlank { observationObj?.optString("content").orEmpty() }
+            .takeIf { it.isNotBlank() }
+
+        return EventResponse(
+            id = str("id"),
+            timestamp = str("timestamp"),
+            source = str("source"),
+            kind = str("kind"),
+            toolName = str("tool_name"),
+            llmText = contentPartsText(obj.optJSONObject("llm_message")?.optJSONArray("content"))
+                .takeIf { it.isNotBlank() },
+            reasoningText = str("reasoning_content")
+                ?: contentPartsText(obj.optJSONArray("thought")).takeIf { it.isNotBlank() },
+            actionCommand = actionObj?.optString("command")?.takeIf { it.isNotBlank() },
+            actionSummary = summary,
+            actionDetail = actionDetail,
+            observationText = observationText
+        )
     }
 }
