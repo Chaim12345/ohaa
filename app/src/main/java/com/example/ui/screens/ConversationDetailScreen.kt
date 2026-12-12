@@ -17,16 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -38,7 +40,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -72,7 +73,15 @@ import com.example.ui.components.ClaudeDialog
 import com.example.ui.components.EventItemView
 import com.example.ui.components.EdgeFadeRow
 import com.example.ui.components.StatusBadge
+import com.example.ui.components.WorkingIndicator
+import com.example.ui.components.parseExitCode
 import com.example.ui.theme.StatusColors
+
+/** Tool durations above this are treated as missing data, not real runs. */
+private const val MAX_TOOL_DURATION_MS = 15L * 60 * 1000
+
+/** Duration and exit code derived for one tool action event. */
+private data class ToolMeta(val durationMillis: Long?, val exitCode: Int?)
 
 @Composable
 fun ConversationDetailScreen(
@@ -195,6 +204,33 @@ fun ConversationDetailScreen(
         followUpText = ""
     }
 
+    // The events API has no explicit duration/exit-code fields; derive both by
+    // pairing each tool action with the observation that follows it.
+    val eventToolMeta = remember(events) {
+        val metas = HashMap<String, ToolMeta>(events.size)
+        for (index in events.indices) {
+            val event = events[index]
+            if (event.source.equals("user", ignoreCase = true)) continue
+            val type = event.actionType
+            if (type == "message" || type == "thought") continue
+            if (type == "observation" ||
+                event.source.equals("environment", ignoreCase = true)) continue
+            val next = events.getOrNull(index + 1) ?: continue
+            val delta = next.timestamp - event.timestamp
+            val duration = if (delta in 1..MAX_TOOL_DURATION_MS) delta else null
+            val exit =
+                if (next.actionType == "observation" ||
+                    next.source.equals("environment", ignoreCase = true)
+                ) parseExitCode(next.detail)
+                else null
+            if (duration != null || exit != null) {
+                metas[event.id] = ToolMeta(durationMillis = duration, exitCode = exit)
+            }
+        }
+        metas
+    }
+    val agentBusy = isSendingMessage || conversation?.status == ConversationStatus.RUNNING
+
     LaunchedEffect(events.size) {
         if (events.isEmpty()) return@LaunchedEffect
         if (System.getenv("DISABLE_AUTOSCROLL") != null) return@LaunchedEffect
@@ -251,7 +287,7 @@ fun ConversationDetailScreen(
 
                     Column(modifier = Modifier.padding(start = 4.dp)) {
                         Text(
-                            text = conversation?.title ?: "OpenHands Agent Session",
+                            text = conversation?.title ?: "Agent Session",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -534,7 +570,7 @@ fun ConversationDetailScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Awaiting OpenHands Agent Events...",
+                                text = "Waiting for the agent…",
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -584,8 +620,19 @@ fun ConversationDetailScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    items(events, key = { it.id }) { event ->
-                        EventItemView(event = event)
+                    itemsIndexed(events, key = { _, event -> event.id }) { index, event ->
+                        val meta = eventToolMeta[event.id]
+                        EventItemView(
+                            event = event,
+                            durationMillis = meta?.durationMillis,
+                            exitCode = meta?.exitCode,
+                            isStreaming = index == events.lastIndex && agentBusy &&
+                                event.source.equals("agent", ignoreCase = true),
+                        )
+                    }
+
+                    if (agentBusy) {
+                        item { WorkingIndicator(modifier = Modifier.padding(start = 4.dp)) }
                     }
 
                     item {
@@ -699,11 +746,29 @@ fun ConversationDetailScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
+                    // Paperclip opens the sandbox file browser — the files the
+                    // agent can actually see and reference.
+                    IconButton(
+                        onClick = onOpenFiles,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("attach_files_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AttachFile,
+                            contentDescription = "Browse sandbox files",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
                     OutlinedTextField(
                         value = followUpText,
                         onValueChange = { followUpText = it },
                         placeholder = {
-                            Text("Message OpenHands…", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Reply to the agent…", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
                         maxLines = 3,
                         shape = RoundedCornerShape(24.dp),
@@ -741,7 +806,7 @@ fun ConversationDetailScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                imageVector = Icons.Default.ArrowUpward,
                                 contentDescription = "Send",
                                 tint = if (followUpText.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
