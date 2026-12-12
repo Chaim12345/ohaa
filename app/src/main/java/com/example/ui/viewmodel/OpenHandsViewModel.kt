@@ -222,7 +222,8 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun selectConversation(id: String) {
-        conversations.value.find { it.id == id }?.let { resumeIfPaused(it) }
+        // Opening a conversation must not boot a paused sandbox: it bills compute
+        // and the user may only be reading. Resuming happens on send or Resume.
         _uiState.value = _uiState.value.copy(selectedConversationId = id)
         // Drop the previous conversation's timeline before the Room flow emits.
         _events.value = emptyList()
@@ -316,7 +317,7 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun refreshConversations() {
+    fun refreshConversations(notifySuccess: Boolean = false) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isRefreshing = true)
             val result = repository.refreshConversations()
@@ -324,7 +325,12 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.value = _uiState.value.copy(
                 isRefreshing = false,
                 totalConversationCount = total ?: _uiState.value.totalConversationCount,
-                notificationMessage = if (result.isSuccess) "Synchronized with OpenHands Cloud" else result.exceptionOrNull()?.message
+                notificationMessage = when {
+                    result.isFailure -> result.exceptionOrNull()?.message
+                    // Background syncs stay quiet; only an explicit pull announces itself.
+                    notifySuccess -> "Synchronized with OpenHands Cloud"
+                    else -> _uiState.value.notificationMessage
+                }
             )
         }
     }
@@ -425,7 +431,19 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         if (message.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSendingMessage = true)
-            val result = repository.sendMessage(conversationId, message)
+            // A follow-up is an explicit intent to run the agent, so wake the sandbox first.
+            val target = conversations.value.find { it.id == conversationId }
+            val wasPaused = target?.status == ConversationStatus.PAUSED
+            if (wasPaused) {
+                target?.sandboxId?.let { repository.resumeSandbox(it) }
+                awaitConversationReady(conversationId)
+            }
+            var result = repository.sendMessage(conversationId, message)
+            if (result.isFailure && wasPaused) {
+                // The sandbox can still be booting right after a resume (HTTP 409).
+                awaitConversationReady(conversationId, timeoutMs = 30_000)
+                result = repository.sendMessage(conversationId, message)
+            }
             _uiState.value = _uiState.value.copy(
                 isSendingMessage = false,
                 notificationMessage = if (result.isSuccess) {
@@ -434,7 +452,33 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
                     result.exceptionOrNull()?.message ?: "Failed to send message"
                 }
             )
+            if (result.isSuccess) {
+                // Sending to a finished conversation resumes the agent, so polling
+                // that stopped at the terminal status must start again. The newest
+                // page carries the echoed message; no need to reload the history.
+                refreshEvents(conversationId, silent = true)
+                startConversationPolling(conversationId)
+            }
         }
+    }
+
+    /** Waits until the conversation's sandbox accepts messages, or the timeout lapses. */
+    private suspend fun awaitConversationReady(
+        conversationId: String,
+        timeoutMs: Long = 30_000
+    ): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            when (refreshConversationStatus(conversationId)) {
+                null -> return false
+                ConversationStatus.RUNNING,
+                ConversationStatus.READY,
+                ConversationStatus.AWAITING_CONFIRMATION,
+                ConversationStatus.FINISHED -> return true
+                else -> delay(1_500)
+            }
+        }
+        return false
     }
 
     fun refreshGitChanges(conversationId: String) {
@@ -479,27 +523,36 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         refreshEvents(conversationId)
         viewModelScope.launch { refreshConversationStatus(conversationId) }
 
-        // Auto polling for live conversation
+        startConversationPolling(conversationId)
+    }
+
+    /**
+     * Polls the open conversation. Terminal conversations settle to a slow cadence
+     * instead of stopping: the user can still send a follow-up that resumes the
+     * agent, and a late event (e.g. the final reply) must not be lost.
+     */
+    private fun startConversationPolling(conversationId: String) {
+        pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
-            while (true) {
-                delay(8000)
-                if (_uiState.value.selectedConversationId == conversationId) {
-                    refreshEvents(conversationId, silent = true)
-                    if (!refreshConversationStatus(conversationId)) break
-                } else {
-                    break
-                }
+            var interval = LIVE_POLL_INTERVAL_MS
+            while (_uiState.value.selectedConversationId == conversationId) {
+                delay(interval)
+                if (_uiState.value.selectedConversationId != conversationId) break
+                refreshEvents(conversationId, silent = true)
+                val status = refreshConversationStatus(conversationId)
+                if (status == null) break
+                interval = if (status in TERMINAL_STATUSES) IDLE_POLL_INTERVAL_MS else LIVE_POLL_INTERVAL_MS
             }
         }
     }
 
-    /** Refreshes the conversation row; returns false once polling is no longer useful. */
-    private suspend fun refreshConversationStatus(conversationId: String): Boolean {
+    /** Refreshes the conversation row; returns null when the conversation is gone. */
+    private suspend fun refreshConversationStatus(conversationId: String): ConversationStatus? {
         val result = repository.refreshConversation(conversationId)
         val status = result.getOrNull()?.status
         // A successful fetch that returns nothing means the conversation is gone.
-        if (result.isSuccess && status == null) return false
-        return status !in TERMINAL_STATUSES
+        if (result.isSuccess && status == null) return null
+        return status
     }
 
     /**
@@ -569,15 +622,6 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
      * race, or the app was killed): resume it before the user starts reading,
      * so the workspace and git state come back.
      */
-    private fun resumeIfPaused(conversation: OpenHandsConversation) {
-        if (conversation.status != ConversationStatus.PAUSED) return
-        val sandboxId = conversation.sandboxId ?: return
-        viewModelScope.launch {
-            repository.resumeSandbox(sandboxId)
-            refreshConversationStatus(conversation.id)
-        }
-    }
-
     fun dismissNotification() {
         _uiState.value = _uiState.value.copy(notificationMessage = null)
     }
@@ -605,7 +649,13 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
     /** A short message that explains why a runtime action is unavailable. */
     fun runtimeUnavailableReason(): String? {
         val c = selectedConversation() ?: return "No conversation selected"
-        if (!c.hasRuntimeAccess) return "Runtime not ready — refresh this conversation"
+        if (!c.hasRuntimeAccess) {
+            return if (c.sandboxStatus.equals("STARTING", true)) {
+                "Sandbox is starting — runtime tools unlock when it's ready"
+            } else {
+                "Runtime not ready — refresh this conversation"
+            }
+        }
         if (c.sandboxStatus.equals("PAUSED", true)) return "Sandbox is paused — resume it first"
         if (c.sandboxStatus.equals("MISSING", true)) return "Sandbox no longer exists"
         return null
@@ -860,9 +910,9 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun deleteSecret(secretId: String) {
+    fun deleteSecret(secretName: String) {
         viewModelScope.launch {
-            val result = repository.deleteSecret(secretId)
+            val result = repository.deleteSecret(secretName)
             notify(if (result.isSuccess) "Secret deleted" else result.exceptionOrNull()?.message)
             if (result.isSuccess) loadSecrets()
         }
@@ -878,8 +928,11 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun loadSandboxes() {
         viewModelScope.launch {
-            repository.searchSandboxes().getOrNull()?.let {
-                _uiState.value = _uiState.value.copy(sandboxes = it)
+            val result = repository.searchSandboxes()
+            result.onSuccess { list ->
+                _uiState.value = _uiState.value.copy(sandboxes = list)
+            }.onFailure {
+                notify(it.message ?: "Failed to load sandboxes")
             }
         }
     }
@@ -1624,6 +1677,9 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private companion object {
+        const val LIVE_POLL_INTERVAL_MS = 8_000L
+        const val IDLE_POLL_INTERVAL_MS = 30_000L
+
         val TERMINAL_STATUSES = setOf(
             ConversationStatus.FINISHED,
             ConversationStatus.ERROR

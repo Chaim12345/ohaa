@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.OpenHandsTertiaryDark
@@ -260,7 +261,13 @@ fun SettingsScreen(
             ) {
                 Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Save Credentials", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                Text(
+                    "Save",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             OutlinedButton(
@@ -277,7 +284,7 @@ fun SettingsScreen(
                 } else {
                     Icon(imageVector = Icons.Default.NetworkCheck, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Test Connection")
+                    Text("Test", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

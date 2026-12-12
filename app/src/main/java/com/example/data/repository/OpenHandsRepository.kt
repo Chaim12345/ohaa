@@ -341,15 +341,18 @@ class OpenHandsRepository(
                         break
                     }
                     val page = response.body()
-                    entities += page?.items.orEmpty()
+                    val pageEntities = page?.items.orEmpty()
                         .mapNotNull { it.toEntity(conversationId) }
+                    entities += pageEntities
+                    // Persist each page so the timeline renders the newest events
+                    // immediately instead of waiting for the whole history.
+                    if (pageEntities.isNotEmpty()) {
+                        eventDao.insertEvents(pageEntities)
+                    }
                     pageId = page?.nextPageId
                     pages++
                 } while (!pageId.isNullOrBlank() && pages < maxPages)
 
-                if (entities.isNotEmpty()) {
-                    eventDao.insertEvents(entities)
-                }
                 Result.success(entities.map { it.toDomain() })
             } catch (e: Exception) {
                 Result.failure(e)
@@ -364,15 +367,22 @@ class OpenHandsRepository(
                 )
                 val response = apiService.sendMessage(conversationId, request)
                 if (response.isSuccessful) {
-                    refreshEvents(conversationId)
                     Result.success(Unit)
                 } else {
-                    Result.failure(Exception(authAwareMessage(response)))
+                    Result.failure(Exception(sendMessageError(response)))
                 }
             } catch (e: Exception) {
                 Result.failure(e)
             }
         }
+
+    /** Maps the documented send-message failures to text a user can act on. */
+    private fun sendMessageError(response: Response<*>): String = when (response.code()) {
+        409 -> "The sandbox is still starting. Wait a moment and send again."
+        410 -> "This conversation is archived; its sandbox no longer exists."
+        503 -> "The sandbox is unavailable (agent server error). Resume it and retry."
+        else -> authAwareMessage(response)
+    }
 
     /** Lists files the agent changed in the sandbox (git status + path). */
     suspend fun getGitChanges(conversationId: String): Result<List<GitChange>> =
@@ -852,9 +862,9 @@ class OpenHandsRepository(
             }
         }
 
-    suspend fun deleteSecret(secretId: String): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun deleteSecret(secretName: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val response = apiService.deleteSecret(secretId)
+            val response = apiService.deleteSecret(secretName)
             if (response.isSuccessful) Result.success(Unit)
             else Result.failure(Exception(authAwareMessage(response)))
         } catch (e: Exception) {

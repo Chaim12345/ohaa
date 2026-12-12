@@ -2,6 +2,7 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.AddCircle
@@ -35,10 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.view.WindowCompat
 import com.example.ui.screens.AdvancedRuntimeSheet
 import com.example.ui.screens.ContextSheet
 import com.example.ui.screens.FinalResponseSheet
@@ -70,10 +74,22 @@ class MainActivity : ComponentActivity() {
     setContent {
       val rootViewModel: OpenHandsViewModel = viewModel()
       val rootState by rootViewModel.uiState.collectAsState()
-      MyApplicationTheme(
-          themeMode = runCatching { ThemeMode.valueOf(rootState.themeMode) }
-              .getOrDefault(ThemeMode.SYSTEM)
-      ) {
+      val themeMode = runCatching { ThemeMode.valueOf(rootState.themeMode) }
+          .getOrDefault(ThemeMode.SYSTEM)
+      val darkTheme = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+      }
+      // enableEdgeToEdge() only reads the system theme at startup; a forced in-app
+      // theme needs the system bar icon colors updated to stay readable.
+      LaunchedEffect(darkTheme) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+          isAppearanceLightStatusBars = !darkTheme
+          isAppearanceLightNavigationBars = !darkTheme
+        }
+      }
+      MyApplicationTheme(themeMode = themeMode) {
         OpenHandsApp(viewModel = rootViewModel)
       }
     }
@@ -117,11 +133,25 @@ fun OpenHandsApp(
     conversations.find { it.id == uiState.selectedConversationId }
   }
 
+  // Compose navigation has no back stack, so the system back gesture must unwind
+  // the screens the app shows on top of the tab it came from.
+  BackHandler(enabled = uiState.selectedConversationId != null) {
+    viewModel.closeConversationDetail()
+  }
+  BackHandler(
+      enabled = uiState.selectedConversationId == null &&
+          uiState.currentTab == AppNavTab.EXPLORER
+  ) {
+    viewModel.setTab(AppNavTab.SETTINGS)
+  }
+
   Scaffold(
       modifier = Modifier.fillMaxSize(),
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       floatingActionButton = {
-        if (uiState.selectedConversationId == null) {
+        val showFab = uiState.selectedConversationId == null &&
+            uiState.currentTab in setOf(AppNavTab.DASHBOARD, AppNavTab.TASKS)
+        if (showFab) {
           FloatingActionButton(
               onClick = { viewModel.setTab(AppNavTab.NEW_TASK) },
               containerColor = MaterialTheme.colorScheme.primary,
@@ -175,6 +205,9 @@ fun OpenHandsApp(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            // Edge-to-edge windows are not resized by the IME; lift the content
+            // so the composer stays visible above the keyboard.
+            .imePadding()
             .padding(innerPadding)
     ) {
       if (uiState.selectedConversationId != null) {
@@ -410,7 +443,7 @@ fun OpenHandsApp(
                 onStartNewTask = { viewModel.setTab(AppNavTab.NEW_TASK) },
                 onSelectConversation = { id -> viewModel.selectConversation(id) },
                 onSelectTemplate = { template -> viewModel.applyTemplate(template) },
-                onRefresh = { viewModel.refreshConversations() },
+                onRefresh = { viewModel.refreshConversations(notifySuccess = true) },
                 onOpenSettings = { viewModel.setTab(AppNavTab.SETTINGS) }
             )
           }
@@ -423,7 +456,7 @@ fun OpenHandsApp(
                 onStatusFilterChanged = { status -> viewModel.setStatusFilter(status) },
                 onSelectConversation = { id -> viewModel.selectConversation(id) },
                 onStartNewTask = { viewModel.setTab(AppNavTab.NEW_TASK) },
-                onRefresh = { viewModel.refreshConversations() },
+                onRefresh = { viewModel.refreshConversations(notifySuccess = true) },
                 isRefreshing = uiState.isRefreshing
             )
           }

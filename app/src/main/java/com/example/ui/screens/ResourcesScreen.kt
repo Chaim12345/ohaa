@@ -40,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +122,31 @@ fun ResourcesScreen(
     var section by rememberSaveable { mutableStateOf("Secrets") }
     var showAddSecret by remember { mutableStateOf(false) }
 
+    // Each section lazy-loads on open; otherwise a first visit shows an empty
+    // state and looks broken until the user finds the refresh button.
+    fun loadSection(target: String) {
+        when (target) {
+            "Secrets" -> onLoadSecrets()
+            "Skills" -> onLoadSkills()
+            "Sandboxes" -> onLoadSandboxes()
+            "Git" -> {
+                onLoadGitAccount()
+                onLoadGitOrganizations()
+                onLoadGitInstallations()
+            }
+            "Profiles" -> {
+                onLoadProfiles()
+                onLoadAgentProfiles()
+            }
+            "Settings" -> {
+                onLoadSettings()
+                onLoadWebClientConfig()
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { loadSection(section) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -138,16 +164,7 @@ fun ResourcesScreen(
                 color = MaterialTheme.colorScheme.onSurface
             )
             IconButton(
-                onClick = {
-                    when (section) {
-                        "Secrets" -> onLoadSecrets()
-                        "Skills" -> onLoadSkills()
-                        "Sandboxes" -> onLoadSandboxes()
-                        "Git" -> { onLoadGitAccount(); onLoadGitOrganizations(); onLoadGitInstallations() }
-                        "Profiles" -> { onLoadProfiles(); onLoadAgentProfiles() }
-                        "Settings" -> { onLoadSettings(); onLoadWebClientConfig() }
-                    }
-                },
+                onClick = { loadSection(section) },
                 modifier = Modifier.testTag("resources_refresh")
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = MaterialTheme.colorScheme.primary)
@@ -165,7 +182,10 @@ fun ResourcesScreen(
             items(listOf("Secrets", "Skills", "Sandboxes", "Git", "Profiles", "Settings")) { s ->
                 FilterChip(
                     selected = section == s,
-                    onClick = { section = s },
+                    onClick = {
+                        section = s
+                        loadSection(s)
+                    },
                     label = { Text(s, fontSize = 12.sp) },
                     modifier = Modifier.testTag("resources_tab_$s")
                 )
@@ -568,10 +588,15 @@ private fun SecretsSection(
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(secrets) { s ->
+                    val name = s.name
+                    // The cloud API keys secrets by name (no id) and refuses
+                    // deletion of system-managed ones.
                     ResourceRow(
-                        title = s.name ?: "(unnamed)",
+                        title = name ?: "(unnamed)",
                         subtitle = s.description ?: s.scope,
-                        onDelete = s.id?.let { id -> { pendingDelete = id } }
+                        onDelete = if (name != null && !s.systemManaged) {
+                            { pendingDelete = name }
+                        } else null
                     )
                 }
             }
@@ -798,6 +823,9 @@ private fun AddSecretDialog(
     var name by remember { mutableStateOf("") }
     var value by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    // The cloud API rejects names outside [A-Za-z_][A-Za-z0-9_]*; catching it
+    // here avoids a round-trip that ends in a raw validation error.
+    val nameValid = name.isEmpty() || SECRET_NAME_PATTERN.matches(name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -807,6 +835,10 @@ private fun AddSecretDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
+                    isError = !nameValid,
+                    supportingText = if (nameValid) null else {
+                        { Text("Use letters, digits and underscores; no leading digit.") }
+                    },
                     label = { Text("Name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("secret_name_input")
@@ -831,8 +863,8 @@ private fun AddSecretDialog(
         },
         confirmButton = {
             Button(
-                onClick = { if (name.isNotBlank() && value.isNotBlank()) onSave(name, value, description.ifBlank { null }) },
-                enabled = name.isNotBlank() && value.isNotBlank(),
+                onClick = { if (name.isNotBlank() && nameValid && value.isNotBlank()) onSave(name, value, description.ifBlank { null }) },
+                enabled = name.isNotBlank() && nameValid && value.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.testTag("secret_save_button")
             ) { Text("Save", color = MaterialTheme.colorScheme.onPrimary) }
@@ -843,3 +875,5 @@ private fun AddSecretDialog(
         shape = RoundedCornerShape(18.dp)
     )
 }
+
+private val SECRET_NAME_PATTERN = Regex("^[A-Za-z_][A-Za-z0-9_]*$")

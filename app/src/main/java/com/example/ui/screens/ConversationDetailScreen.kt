@@ -119,6 +119,8 @@ fun ConversationDetailScreen(
     var showOverflow by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val listState = rememberLazyListState()
+    var didInitialScroll by remember(conversation?.id) { mutableStateOf(false) }
+    var knownEventCount by remember(conversation?.id) { mutableStateOf(0) }
 
     val quickSuggestions = listOf(
         "Run pytest test suite",
@@ -193,9 +195,24 @@ fun ConversationDetailScreen(
     }
 
     LaunchedEffect(events.size) {
-        if (events.isNotEmpty()) {
-            if (System.getenv("DISABLE_AUTOSCROLL") == null) listState.animateScrollToItem(events.size - 1)
+        if (events.isEmpty()) return@LaunchedEffect
+        if (System.getenv("DISABLE_AUTOSCROLL") != null) return@LaunchedEffect
+        val lastIndex = events.lastIndex
+        val nearBottom = listState.firstVisibleItemIndex >= lastIndex - 10
+        // A deep refresh can replace a short cached list with hundreds of events.
+        // Jumping (instead of animating across the whole history) keeps the frame
+        // cheap and avoids the main-thread stall that animating over ~1000 items causes.
+        val bulkLoad = events.size - knownEventCount > 20 &&
+            listState.firstVisibleItemIndex >= knownEventCount - 15
+        when {
+            !didInitialScroll || bulkLoad -> {
+                listState.scrollToItem(lastIndex)
+                didInitialScroll = true
+            }
+            events.size > knownEventCount && nearBottom ->
+                listState.animateScrollToItem(lastIndex)
         }
+        knownEventCount = events.size
     }
 
     Column(
@@ -343,9 +360,17 @@ fun ConversationDetailScreen(
                                     "pause", "stop", "advanced", "goal", "tools", "vscode",
                                     "skills", "final",
                                 )
+                                val status = conversation?.status
+                                val statusAllowed = when (tag) {
+                                    "run" -> status != ConversationStatus.RUNNING
+                                    "pause" -> status == ConversationStatus.RUNNING
+                                    "stop" -> status != ConversationStatus.FINISHED &&
+                                        status != ConversationStatus.ERROR
+                                    else -> true
+                                }
                                 DropdownMenuItem(
                                     text = { Text(label) },
-                                    enabled = !(runtimeUnavailableReason != null && runtimeTool),
+                                    enabled = statusAllowed && !(runtimeUnavailableReason != null && runtimeTool),
                                     onClick = {
                                         showOverflow = false
                                         action()
@@ -495,24 +520,11 @@ fun ConversationDetailScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val terminal = conversation?.status in setOf(
-                            ConversationStatus.FINISHED,
-                            ConversationStatus.ERROR
-                        )
-                        if (terminal) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "This conversation has ended with no agent events.",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
+                        val status = conversation?.status
+                        val waitingForEvents = conversation == null ||
+                            status == ConversationStatus.RUNNING ||
+                            status == ConversationStatus.AWAITING_CONFIRMATION
+                        if (waitingForEvents) {
                             CircularProgressIndicator(
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(28.dp)
@@ -523,6 +535,36 @@ fun ConversationDetailScreen(
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = if (status == ConversationStatus.PAUSED) {
+                                    "No events loaded. The sandbox is paused."
+                                } else {
+                                    "This conversation has ended with no agent events."
+                                },
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = onRefresh,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Refresh events", maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -539,7 +581,7 @@ fun ConversationDetailScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    items(events) { event ->
+                    items(events, key = { it.id }) { event ->
                         EventItemView(event = event)
                     }
 
@@ -657,7 +699,9 @@ fun ConversationDetailScreen(
                     OutlinedTextField(
                         value = followUpText,
                         onValueChange = { followUpText = it },
-                        placeholder = { Text("Send instruction to OpenHands agent...") },
+                        placeholder = {
+                            Text("Message OpenHands…", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
                         maxLines = 3,
                         shape = RoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(

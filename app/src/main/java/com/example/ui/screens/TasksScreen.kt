@@ -126,7 +126,9 @@ fun TasksScreen(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onSearchChanged,
-            placeholder = { Text("Search by task title or repository...") },
+            placeholder = {
+                Text("Search tasks or repos", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
@@ -235,7 +237,9 @@ fun TasksScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                // Keeps the last card scrollable above the floating action button.
+                contentPadding = PaddingValues(bottom = 88.dp)
             ) {
                 items(filtered) { conv ->
                     Card(

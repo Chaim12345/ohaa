@@ -307,9 +307,17 @@ data class SandboxInfoDto(
     @param:Json(name = "status") val status: String? = null,
     @param:Json(name = "sandbox_spec_id") val sandboxSpecId: String? = null,
     @param:Json(name = "session_api_key") val sessionApiKey: String? = null,
-    @param:Json(name = "exposed_urls") val exposedUrls: List<String>? = null,
+    @param:Json(name = "exposed_urls") val exposedUrls: List<ExposedUrlDto>? = null,
     @param:Json(name = "created_at") val createdAt: String? = null,
     @param:Json(name = "status_detail") val statusDetail: String? = null,
+)
+
+/** One public URL published by a sandbox (`exposed_urls` on the sandbox object). */
+@JsonClass(generateAdapter = true)
+data class ExposedUrlDto(
+    @param:Json(name = "name") val name: String? = null,
+    @param:Json(name = "url") val url: String? = null,
+    @param:Json(name = "port") val port: Int? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -369,7 +377,8 @@ data class CreateSecretRequest(
     @param:Json(name = "name") val name: String,
     @param:Json(name = "description") val description: String? = null,
     @param:Json(name = "value") val value: String,
-    @param:Json(name = "scope") val scope: String = "user",
+    // The cloud API only accepts "personal" or "organization".
+    @param:Json(name = "scope") val scope: String = "personal",
 )
 
 @JsonClass(generateAdapter = true)

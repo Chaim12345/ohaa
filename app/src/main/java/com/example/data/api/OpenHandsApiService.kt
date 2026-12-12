@@ -290,8 +290,8 @@ interface OpenHandsApiService {
         @Body request: UpdateSecretRequest
     ): Response<SecretDto>
 
-    @DELETE("api/v1/secrets/{secret_id}")
-    suspend fun deleteSecret(@Path("secret_id") secretId: String): Response<ResponseBody>
+    @DELETE("api/v1/secrets/{secret_name}")
+    suspend fun deleteSecret(@Path("secret_name") secretName: String): Response<ResponseBody>
 
     // ---- users -------------------------------------------------------------
 

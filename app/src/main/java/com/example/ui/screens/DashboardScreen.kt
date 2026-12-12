@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TrendingUp
@@ -80,6 +82,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val activeCount = conversations.count { it.status == ConversationStatus.RUNNING }
+    val pausedCount = conversations.count { it.status == ConversationStatus.PAUSED }
     val finishedCount = conversations.count { it.status == ConversationStatus.FINISHED }
     val readyCount = conversations.count { it.status == ConversationStatus.READY }
 
@@ -87,7 +90,9 @@ fun DashboardScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        // Keeps the last row scrollable above the floating action button.
+        contentPadding = PaddingValues(bottom = 88.dp)
     ) {
         item {
             Spacer(modifier = Modifier.height(8.dp))
@@ -214,36 +219,56 @@ fun DashboardScreen(
             }
         }
 
-        // Stats Grid
+        // Stats Grid: 2x2 so each label has room instead of ellipsizing.
         item {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                StatMetricCard(
-                    title = "Active Agents",
-                    value = activeCount.toString(),
-                    subtitle = "Running Sandboxes",
-                    icon = Icons.Default.HourglassBottom,
-                    accentColor = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
-                )
-                StatMetricCard(
-                    title = "Finished Tasks",
-                    value = finishedCount.toString(),
-                    subtitle = "Completed Runs",
-                    icon = Icons.Default.CheckCircleOutline,
-                    accentColor = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.weight(1f)
-                )
-                StatMetricCard(
-                    title = "Ready",
-                    value = readyCount.toString(),
-                    subtitle = "Awaiting Instruction",
-                    icon = Icons.Default.Memory,
-                    accentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    StatMetricCard(
+                        title = "Active Agents",
+                        value = activeCount.toString(),
+                        subtitle = "Running Sandboxes",
+                        icon = Icons.Default.HourglassBottom,
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatMetricCard(
+                        title = "Finished Tasks",
+                        value = finishedCount.toString(),
+                        subtitle = "Completed Runs",
+                        icon = Icons.Default.CheckCircleOutline,
+                        accentColor = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    StatMetricCard(
+                        title = "Paused",
+                        value = pausedCount.toString(),
+                        subtitle = "Resumable Sandboxes",
+                        icon = Icons.Default.PauseCircle,
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatMetricCard(
+                        title = "Ready",
+                        value = readyCount.toString(),
+                        subtitle = "Awaiting Instruction",
+                        icon = Icons.Default.Memory,
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
