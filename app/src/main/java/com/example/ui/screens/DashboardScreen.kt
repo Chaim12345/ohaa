@@ -92,7 +92,7 @@ fun DashboardScreen(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         // Keeps the last row scrollable above the floating action button.
-        contentPadding = PaddingValues(bottom = 88.dp)
+        contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
             Spacer(modifier = Modifier.height(8.dp))
@@ -105,8 +105,7 @@ fun DashboardScreen(
                 Column {
                     Text(
                         text = "OpenHands Cloud",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
@@ -187,8 +186,7 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Autonomous Coding Sandbox",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -199,21 +197,20 @@ fun DashboardScreen(
         item {
             Button(
                 onClick = onStartNewTask,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
                     .testTag("new_agent_task_cta")
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Launch New Agent Task",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             }
@@ -278,8 +275,7 @@ fun DashboardScreen(
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Instant Task Blueprints",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 10.dp)
                 )
@@ -290,7 +286,7 @@ fun DashboardScreen(
                 ) {
                     items(templates) { template ->
                         Card(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ),
@@ -347,8 +343,7 @@ fun DashboardScreen(
             ) {
                 Text(
                     text = "Recent Agent Executions",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(

@@ -1,6 +1,18 @@
 package com.example
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import com.example.ui.components.ClaudeHeader
+import com.example.ui.components.ClaudeTab
+import com.example.ui.components.ClaudeTabBar
 import androidx.compose.ui.test.onRoot
 import com.example.data.model.AgentEvent
 import com.example.data.model.ConversationStatus
@@ -78,6 +90,29 @@ class TempFullSweepTest {
     }
     composeTestRule.onRoot().captureRoboImage("app/src/test/screenshots/sweep_$name.png")
   }
+
+  @Test
+  fun tab_bar() =
+      shot("tab_bar", dark = false) {
+        Column {
+          ClaudeHeader(
+              title = "Code",
+              subtitle = "Sessions in your cloud sandboxes",
+              modifier = Modifier.padding(16.dp),
+          )
+          ClaudeTabBar(
+              tabs =
+                  listOf(
+                      ClaudeTab(Icons.Default.Home, "Home", "nav_home"),
+                      ClaudeTab(Icons.Default.Code, "Code", "nav_tasks"),
+                      ClaudeTab(Icons.Default.Folder, "Resources", "nav_res"),
+                      ClaudeTab(Icons.Default.Settings, "Settings", "nav_set"),
+                  ),
+              selectedIndex = 1,
+              onSelect = {},
+          )
+        }
+      }
 
   @Test fun dashboard_populated() = shot("dashboard_populated") {
     DashboardScreen(conversations, templates, "Cloud API V1: Ready", true,

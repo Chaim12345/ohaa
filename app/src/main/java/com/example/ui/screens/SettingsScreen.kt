@@ -116,7 +116,6 @@ fun SettingsScreen(
                 Text(
                     text = "OpenHands Cloud Config",
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
@@ -137,7 +136,7 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = bannerColor.copy(alpha = 0.14f)
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(24.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, bannerColor.copy(alpha = 0.4f)),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -198,7 +197,7 @@ fun SettingsScreen(
             },
             visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline
@@ -233,7 +232,7 @@ fun SettingsScreen(
                 Icon(imageVector = Icons.Default.Cloud, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline
@@ -252,7 +251,7 @@ fun SettingsScreen(
         ) {
             Button(
                 onClick = onSaveConfig,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .weight(1f)
@@ -263,7 +262,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     "Save",
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -273,7 +272,7 @@ fun SettingsScreen(
             OutlinedButton(
                 onClick = onTestConnection,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
@@ -303,7 +302,7 @@ fun SettingsScreen(
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(
                     text = "How to get an OpenHands Cloud API Key:",
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -344,7 +343,7 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Appearance",
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -407,7 +406,7 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Keep sandboxes alive",
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -432,7 +431,7 @@ fun SettingsScreen(
         // Cache reset button
         OutlinedButton(
             onClick = onClearCache,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("clear_cache_button")
@@ -447,7 +446,7 @@ fun SettingsScreen(
         // Developer: API Explorer
         OutlinedButton(
             onClick = onOpenApiExplorer,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("nav_explorer")
@@ -471,7 +470,7 @@ fun SettingsScreen(
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(
                     text = "OpenHands Agent Platform",
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )

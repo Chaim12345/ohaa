@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ClaudeHeader
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -157,11 +159,10 @@ fun ResourcesScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "Cloud Resources",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.onSurface
+            ClaudeHeader(
+                title = "Resources",
+                subtitle = "Secrets, skills, sandboxes and git",
+                modifier = Modifier.weight(1f)
             )
             IconButton(
                 onClick = { loadSection(section) },
@@ -187,6 +188,7 @@ fun ResourcesScreen(
                         loadSection(s)
                     },
                     label = { Text(s, fontSize = 12.sp) },
+                    shape = CircleShape,
                     modifier = Modifier.testTag("resources_tab_$s")
                 )
             }
@@ -576,10 +578,10 @@ private fun SecretsSection(
     Column(Modifier.fillMaxSize()) {
         OutlinedButton(
             onClick = onAdd,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("add_secret_button")
-        ) { Text("Add secret") }
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+            modifier = Modifier.testTag("add_secret_button")
+        ) { Text("Add secret", style = MaterialTheme.typography.labelLarge) }
 
         Spacer(Modifier.height(8.dp))
 
@@ -807,11 +809,21 @@ private fun ResourceRow(
 
 @Composable
 private fun EmptyHint(text: String) {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(24.dp),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Nothing here yet",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

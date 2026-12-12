@@ -13,21 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Api
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,10 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.view.WindowCompat
+import com.example.ui.components.ClaudeTab
+import com.example.ui.components.ClaudeTabBar
 import com.example.ui.screens.AdvancedRuntimeSheet
 import com.example.ui.screens.ContextSheet
 import com.example.ui.screens.FinalResponseSheet
@@ -148,57 +141,21 @@ fun OpenHandsApp(
   Scaffold(
       modifier = Modifier.fillMaxSize(),
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-      floatingActionButton = {
-        val showFab = uiState.selectedConversationId == null &&
-            uiState.currentTab in setOf(AppNavTab.DASHBOARD, AppNavTab.TASKS)
-        if (showFab) {
-          FloatingActionButton(
-              onClick = { viewModel.setTab(AppNavTab.NEW_TASK) },
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
-              modifier = Modifier.testTag("fab_new_task")
-          ) {
-            Icon(Icons.Default.AddCircle, contentDescription = "New Task")
-          }
-        }
-      },
       bottomBar = {
         if (uiState.selectedConversationId == null) {
-          NavigationBar(
-              containerColor = MaterialTheme.colorScheme.surface,
-              modifier = Modifier.testTag("bottom_nav_bar")
-          ) {
-            val tabs = listOf(
-                Triple(AppNavTab.DASHBOARD, Icons.Default.Dashboard, "Home"),
-                Triple(AppNavTab.TASKS, Icons.AutoMirrored.Filled.FormatListBulleted, "Tasks"),
-                Triple(AppNavTab.RESOURCES, Icons.Default.Folder, "Resources"),
-                Triple(AppNavTab.SETTINGS, Icons.Default.Settings, "Settings")
-            )
-
-            tabs.forEach { (tab, icon, title) ->
-              val selected = uiState.currentTab == tab
-              NavigationBarItem(
-                  selected = selected,
-                  onClick = { viewModel.setTab(tab) },
-                  icon = { Icon(imageVector = icon, contentDescription = title) },
-                  label = {
-                    Text(
-                      text = title,
-                      fontSize = 10.sp,
-                      maxLines = 1,
-                      softWrap = false,
-                      overflow = TextOverflow.Ellipsis
-                    )
-                  },
-                  colors = NavigationBarItemDefaults.colors(
-                      selectedIconColor = MaterialTheme.colorScheme.primary,
-                      selectedTextColor = MaterialTheme.colorScheme.primary,
-                      indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                  ),
-                  modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
-              )
-            }
-          }
+          val destinations = listOf(
+              AppNavTab.DASHBOARD to ClaudeTab(Icons.Default.Dashboard, "Home", "nav_dashboard"),
+              AppNavTab.TASKS to ClaudeTab(
+                  Icons.AutoMirrored.Filled.FormatListBulleted, "Code", "nav_tasks"),
+              AppNavTab.RESOURCES to ClaudeTab(Icons.Default.Folder, "Resources", "nav_resources"),
+              AppNavTab.SETTINGS to ClaudeTab(Icons.Default.Settings, "Settings", "nav_settings"),
+          )
+          ClaudeTabBar(
+              tabs = destinations.map { it.second },
+              selectedIndex = destinations.indexOfFirst { it.first == uiState.currentTab }
+                  .coerceAtLeast(0),
+              onSelect = { index -> viewModel.setTab(destinations[index].first) },
+          )
         }
       }
   ) { innerPadding ->

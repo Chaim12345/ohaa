@@ -1,13 +1,15 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 /** User-selectable appearance. [SYSTEM] follows the device setting. */
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
@@ -26,36 +28,70 @@ object StatusColors {
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = OpenHandsPrimaryDark,
-    secondary = OpenHandsSecondaryDark,
+    primary = ClaudeCoral,
+    onPrimary = ClaudeNightCanvas,
+    primaryContainer = ClaudeNightRaised,
+    onPrimaryContainer = ClaudeNightInk,
+    secondary = ClaudeClay,
+    onSecondary = ClaudeNightCanvas,
+    secondaryContainer = ClaudeNightRaised,
+    onSecondaryContainer = ClaudeNightInk,
     tertiary = OpenHandsTertiaryDark,
-    background = OpenHandsBackgroundDark,
-    surface = OpenHandsSurfaceDark,
-    surfaceVariant = OpenHandsSurfaceVariantDark,
-    onPrimary = OpenHandsBackgroundDark,
-    onSecondary = OpenHandsBackgroundDark,
-    onTertiary = OpenHandsBackgroundDark,
-    onBackground = OpenHandsTextPrimaryDark,
-    onSurface = OpenHandsTextPrimaryDark,
-    onSurfaceVariant = OpenHandsTextSecondaryDark,
-    outline = OpenHandsBorderDark
+    onTertiary = ClaudeNightCanvas,
+    background = ClaudeNightCanvas,
+    onBackground = ClaudeNightInk,
+    surface = ClaudeNightSurface,
+    onSurface = ClaudeNightInk,
+    surfaceVariant = ClaudeNightRaised,
+    onSurfaceVariant = ClaudeNightMuted,
+    surfaceContainerLowest = ClaudeNightCanvas,
+    surfaceContainerLow = ClaudeNightSurface,
+    surfaceContainer = ClaudeNightSurface,
+    surfaceContainerHigh = ClaudeNightRaised,
+    surfaceContainerHighest = ClaudeNightRaised,
+    outline = ClaudeNightBorder,
+    outlineVariant = ClaudeNightBorder,
+    error = StatusError,
+    onError = ClaudeNightCanvas,
   )
 
 private val LightColorScheme =
   lightColorScheme(
-    primary = OpenHandsPrimaryLight,
-    secondary = OpenHandsSecondaryLight,
+    primary = ClaudeTerracotta,
+    onPrimary = ClaudeIvory,
+    primaryContainer = ClaudeClay,
+    onPrimaryContainer = ClaudeInk,
+    secondary = ClaudeCoral,
+    onSecondary = ClaudeIvory,
+    secondaryContainer = ClaudeCream,
+    onSecondaryContainer = ClaudeInk,
     tertiary = OpenHandsTertiaryLight,
-    background = OpenHandsBackgroundLight,
-    surface = OpenHandsSurfaceLight,
-    surfaceVariant = OpenHandsSurfaceVariantLight,
-    onPrimary = OpenHandsSurfaceLight,
-    onSecondary = OpenHandsSurfaceLight,
-    onTertiary = OpenHandsSurfaceLight,
-    onBackground = OpenHandsTextPrimaryLight,
-    onSurface = OpenHandsTextPrimaryLight,
-    onSurfaceVariant = OpenHandsTextSecondaryLight,
-    outline = OpenHandsBorderLight
+    onTertiary = ClaudeIvory,
+    background = ClaudeParchment,
+    onBackground = ClaudeInk,
+    surface = ClaudeIvory,
+    onSurface = ClaudeInk,
+    surfaceVariant = ClaudeCream,
+    onSurfaceVariant = ClaudeOlive,
+    surfaceContainerLowest = ClaudeIvory,
+    surfaceContainerLow = ClaudeIvory,
+    surfaceContainer = ClaudeCream,
+    surfaceContainerHigh = ClaudeCream,
+    surfaceContainerHighest = ClaudeCream,
+    outline = ClaudeHairline,
+    outlineVariant = ClaudeHairline,
+    error = StatusErrorLight,
+    onError = ClaudeIvory,
+  )
+
+/** Hairline-friendly corners: 8dp is the default, pills use 24dp+. */
+private val ClaudeShapes =
+  Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp),
   )
 
 @Composable
@@ -65,7 +101,12 @@ fun MyApplicationTheme(
 ) {
   val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
   CompositionLocalProvider(LocalAppIsDark provides darkTheme) {
-    MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+    MaterialTheme(
+      colorScheme = colorScheme,
+      typography = Typography,
+      shapes = ClaudeShapes,
+      content = content,
+    )
   }
 }
 
@@ -82,4 +123,3 @@ fun MyApplicationTheme(
   }
   MyApplicationTheme(darkTheme = dark, content = content)
 }
-

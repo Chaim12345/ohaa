@@ -251,8 +251,7 @@ fun ConversationDetailScreen(
                     Column(modifier = Modifier.padding(start = 4.dp)) {
                         Text(
                             text = conversation?.title ?: "OpenHands Agent Session",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -703,7 +702,7 @@ fun ConversationDetailScreen(
                             Text("Message OpenHands…", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
                         maxLines = 3,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(24.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outline
