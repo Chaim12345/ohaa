@@ -29,6 +29,12 @@ jobs:
       - name: Make build script executable
         run: chmod +x ./build_apk.sh
 
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Run Android lint
+        run: ./gradlew lintDebug --no-daemon
+
       - name: Build APK with script
         run: ./build_apk.sh --no-daemon
 
