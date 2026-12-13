@@ -270,7 +270,7 @@ fun TasksScreen(
                             ) {
                                 Text(
                                     text = conv.title,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,

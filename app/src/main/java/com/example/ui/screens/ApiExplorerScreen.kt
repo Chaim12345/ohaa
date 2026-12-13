@@ -31,6 +31,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.ClaudeHeader
+import androidx.compose.foundation.shape.CircleShape
+import com.example.ui.components.ClaudeSectionLabel
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 
 /**
  * Generic caller for every endpoint in the API catalog. The bespoke screens
@@ -64,11 +72,10 @@ fun ApiExplorerScreen(
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Text("API Explorer", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-        Text(
-            "Call any documented endpoint. Paths use {} for parameters — replace them with real values.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ClaudeHeader(
+            title = "API explorer",
+            subtitle = "Call any documented endpoint. Paths use {} for parameters.",
+            modifier = Modifier.fillMaxWidth()
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
@@ -76,24 +83,28 @@ fun ApiExplorerScreen(
                 selected = surface == "cloud",
                 onClick = { surface = "cloud" },
                 label = { Text("Cloud V1") },
+                shape = CircleShape,
                 modifier = Modifier.testTag("explorer_surface_cloud"),
             )
             FilterChip(
                 selected = surface == "cloud-admin",
                 onClick = { surface = "cloud-admin" },
                 label = { Text("Cloud admin") },
+                shape = CircleShape,
                 modifier = Modifier.testTag("explorer_surface_cloud_admin"),
             )
             FilterChip(
                 selected = surface == "agent",
                 onClick = { surface = "agent" },
                 label = { Text("Sandbox runtime") },
+                shape = CircleShape,
                 modifier = Modifier.testTag("explorer_surface_agent"),
             )
         }
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
             Column {
@@ -117,6 +128,7 @@ fun ApiExplorerScreen(
                 onValueChange = { path = it },
                 label = { Text("Path") },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().testTag("explorer_path"),
             )
         }
@@ -125,19 +137,41 @@ fun ApiExplorerScreen(
             value = body,
             onValueChange = { body = it },
             label = { Text("JSON body (POST/PUT/PATCH)") },
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("explorer_body"),
         )
 
         Button(
             onClick = { onCall(surface, method, path, body) },
             enabled = !isLoading && path.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("explorer_send"),
+            shape = CircleShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .padding(top = 4.dp)
+                .testTag("explorer_send"),
         ) { Text(if (isLoading) "Calling…" else "Call") }
 
         if (response != null) {
-            Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "RESPONSE",
+                            fontSize = 10.sp,
+                            letterSpacing = 1.4.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
                         TextButton(
                             onClick = { clipboardManager.setText(AnnotatedString(response)) },
                             modifier = Modifier.testTag("explorer_copy_response"),
@@ -178,7 +212,7 @@ fun ApiExplorerScreen(
             }
         }
 
-        Text("Available paths", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
+        ClaudeSectionLabel("Available paths", modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             items(paths) { p ->
                 Text(

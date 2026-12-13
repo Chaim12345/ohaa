@@ -19,3 +19,6 @@ debug.keystore
 
 # Agent workspace metadata
 .openhands/
+
+# Roborazzi writes capture paths relative to the module dir
+app/app/

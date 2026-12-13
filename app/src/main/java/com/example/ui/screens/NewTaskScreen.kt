@@ -57,6 +57,8 @@ import com.example.data.model.PromptTemplate
 import com.example.ui.theme.OpenHandsBorderDark
 import com.example.ui.theme.OpenHandsSecondaryDark
 import com.example.ui.theme.OpenHandsTertiaryDark
+import com.example.ui.components.ClaudeHeader
+import com.example.ui.components.ClaudeSectionLabel
 
 @Composable
 fun NewTaskScreen(
@@ -105,50 +107,16 @@ fun NewTaskScreen(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Title Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        ClaudeHeader(
+            title = "New session",
+            subtitle = "Describe a task; OpenHands runs it in a cloud sandbox",
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.RocketLaunch,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = "Launch Agent Task",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Initiate autonomous SWE task via OpenHands Cloud",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(18.dp))
 
         // Template selector chips
-        Text(
-            text = "Select Blueprint Template",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        ClaudeSectionLabel("Blueprint")
         Spacer(modifier = Modifier.height(8.dp))
 
         LazyRow(
@@ -160,7 +128,7 @@ fun NewTaskScreen(
                 Surface(
                     color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                     else MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = CircleShape,
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
                         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
@@ -188,7 +156,7 @@ fun NewTaskScreen(
                         Text(
                             text = template.title,
                             fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (selected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurface
                         )
@@ -201,9 +169,8 @@ fun NewTaskScreen(
 
         // Target Repository
         Text(
-            text = "Target Repository (Optional)",
+            text = "Repository (optional)",
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
@@ -264,9 +231,8 @@ fun NewTaskScreen(
 
         // Target Branch
         Text(
-            text = "Target Branch (Optional)",
+            text = "Branch (optional)",
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -297,9 +263,8 @@ fun NewTaskScreen(
 
         // Task Prompt
         Text(
-            text = "Agent Task Instructions",
+            text = "Instructions",
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
@@ -320,7 +285,7 @@ fun NewTaskScreen(
             },
             minLines = 5,
             maxLines = 10,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline
@@ -337,15 +302,14 @@ fun NewTaskScreen(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(
-                    text = "Agent & Model (advanced)",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    text = "Agent & model",
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -355,7 +319,7 @@ fun NewTaskScreen(
                         val selected = agentTypeSelection == value
                         Surface(
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = CircleShape,
                             modifier = Modifier
                                 .clickable { onAgentTypeChanged(value) }
                                 .testTag("agent_type_$value")
@@ -363,8 +327,9 @@ fun NewTaskScreen(
                             Text(
                                 label,
                                 fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -402,8 +367,8 @@ fun NewTaskScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "ACP agent (optional)",
-                    fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -472,15 +437,14 @@ fun NewTaskScreen(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(
-                    text = "OpenHands Agent Cloud Workflow",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    text = "How a run works",
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -499,7 +463,7 @@ fun NewTaskScreen(
         Button(
             onClick = onLaunchTask,
             enabled = !isLoading && !isProvisioning && promptText.isNotBlank(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(26.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             ),
@@ -520,9 +484,8 @@ fun NewTaskScreen(
                 Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Deploy Task to OpenHands",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "Launch session",
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             }

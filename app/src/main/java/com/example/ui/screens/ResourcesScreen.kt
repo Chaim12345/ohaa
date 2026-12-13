@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import com.example.ui.components.ClaudeDialog
 import com.example.ui.components.ClaudeHeader
+import com.example.ui.components.ClaudeSectionLabel
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -304,12 +305,12 @@ private fun GitSection(
         }
         Spacer(Modifier.height(10.dp))
         if (organizations.isNotEmpty()) {
-            Text("Organizations", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            ClaudeSectionLabel("Organizations")
             organizations.forEach { Text("• $it", fontSize = 12.sp) }
             Spacer(Modifier.height(8.dp))
         }
         if (installations.isNotEmpty()) {
-            Text("Installations", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            ClaudeSectionLabel("Installations")
             installations.forEach { Text("• $it", fontSize = 12.sp) }
         }
         if (organizations.isEmpty() && installations.isEmpty()) {
@@ -389,7 +390,7 @@ private fun ProfilesSection(
         }
 
         Spacer(Modifier.height(8.dp))
-        Text("Profile detail", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        ClaudeSectionLabel("Profile detail")
         OutlinedTextField(
             value = renameTo,
             onValueChange = { renameTo = it },
@@ -418,7 +419,7 @@ private fun ProfilesSection(
         }
 
         Spacer(Modifier.height(14.dp))
-        Text("ACP agent profiles", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        ClaudeSectionLabel("ACP agent profiles")
         Text(
             "Agent profiles select which ACP agent (Claude Code, Codex, …) runs the task.",
             fontSize = 11.sp,
@@ -511,7 +512,7 @@ private fun SettingsSection(
     var budget by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (settings != null) {
-            Text("Current settings", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            ClaudeSectionLabel("Current settings")
             Text("email: ${settings.email ?: "—"}", fontSize = 12.sp)
             Text("language: ${settings.language ?: "—"}", fontSize = 12.sp)
             Text("git user: ${settings.gitUserName ?: "—"}", fontSize = 12.sp)
@@ -561,7 +562,7 @@ private fun SettingsSection(
 
         if (webClient != null) {
             Spacer(Modifier.height(12.dp))
-            Text("Web client", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            ClaudeSectionLabel("Web client")
             Text("app mode: ${webClient.appMode ?: "—"}", fontSize = 12.sp)
             Text("auth url: ${webClient.authUrl ?: "—"}", fontSize = 12.sp)
             Text("acp providers: ${webClient.acpProviders?.joinToString { it.key ?: "?" } ?: "—"}", fontSize = 12.sp)
@@ -634,7 +635,7 @@ private fun SkillsSection(skills: List<SkillInfoDto>, onInstallPlugin: (String) 
         }
     }
     Spacer(Modifier.height(8.dp))
-    Text("Install runtime plugin", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    ClaudeSectionLabel("Install runtime plugin")
     OutlinedTextField(
         value = pluginName,
         onValueChange = { pluginName = it },
