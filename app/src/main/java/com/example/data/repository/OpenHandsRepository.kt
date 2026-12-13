@@ -1,7 +1,6 @@
 package com.example.data.repository
 
 import android.content.Context
-import com.example.BuildConfig
 import com.example.data.api.ApiClient
 import com.example.data.api.OpenHandsApiService
 import com.example.data.local.AgentEventEntity
@@ -40,7 +39,7 @@ class OpenHandsRepository(
 
     var apiKey: String
         get() {
-            val key = prefs.getString("api_key", BuildConfig.OPENHANDS_API_KEY)
+            val key = prefs.getString("api_key", "")
             return if (key == "OPENHANDS_API_KEY_PLACEHOLDER") "" else key
         }
         set(value) = prefs.putString("api_key", value.trim())
