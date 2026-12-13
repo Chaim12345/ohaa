@@ -12,6 +12,7 @@ import com.example.data.local.SecurePreferences
 import com.example.data.model.AgentEvent
 import com.example.data.model.ConversationResponse
 import com.example.data.model.ConversationStatus
+import com.example.data.model.EventResponse
 import com.example.data.model.CreateConversationRequest
 import com.example.data.model.InitialMessage
 import com.example.data.model.MessageContent
@@ -269,12 +270,36 @@ class OpenHandsRepository(
 
     suspend fun refreshEvents(conversationId: String): Result<List<AgentEvent>> = withContext(Dispatchers.IO) {
         try {
-            val response = apiService.getEvents(conversationId)
-            if (response.isSuccessful) {
-                val rawBody = response.body()?.string() ?: ""
-                val events = ApiClient.parseEventList(rawBody)
+            val events = mutableListOf<EventResponse>()
+            val seenCursors = mutableSetOf<String>()
+            var cursor: String? = null
+            var pages = 0
+            var requestFailed = false
+            do {
+                val response = apiService.getEvents(conversationId, pageId = cursor)
+                if (!response.isSuccessful) {
+                    requestFailed = true
+                    break
+                }
+                val rawBody = response.body()?.string().orEmpty()
+                events.addAll(ApiClient.parseEventList(rawBody))
+                val next = ApiClient.parseNextPageId(rawBody)
+                if (next != null && !seenCursors.add(next)) {
+                    requestFailed = true
+                    break
+                }
+                cursor = next
+                pages++
+            } while (cursor != null && pages < 50)
+            if (cursor != null) requestFailed = true
+
+            if (requestFailed) {
+                val localEvents = eventDao.getEventsDirect(conversationId).map { it.toDomain() }
+                Result.success(localEvents)
+            } else {
+                val uniqueEvents = events.distinctBy { it.id ?: "${it.timestamp}:${it.kind}:${it.llmText}" }
                 val entities = mutableListOf<AgentEventEntity>()
-                for (ev in events) {
+                for (ev in uniqueEvents) {
                     val ts = parseIsoMillis(ev.timestamp) ?: System.currentTimeMillis()
                     val baseId = ev.id ?: UUID.randomUUID().toString()
                     when (ev.kind) {
@@ -355,9 +380,6 @@ class OpenHandsRepository(
                     eventDao.insertEvents(entities)
                 }
                 Result.success(entities.map { it.toDomain() })
-            } else {
-                val localEvents = eventDao.getEventsDirect(conversationId).map { it.toDomain() }
-                Result.success(localEvents)
             }
         } catch (e: Exception) {
             val localEvents = eventDao.getEventsDirect(conversationId).map { it.toDomain() }
