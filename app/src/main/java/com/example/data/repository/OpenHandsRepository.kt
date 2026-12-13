@@ -235,24 +235,11 @@ class OpenHandsRepository(
                     selectedRepository = cleanRepo,
                     createdAt = System.currentTimeMillis(),
                     updatedAt = System.currentTimeMillis(),
-                    cost = 0.01,
+                    cost = 0.0,
                     messageCount = 1,
                     lastMessage = prompt
                 )
                 conversationDao.insertConversation(entity)
-
-                // Insert initial user event
-                eventDao.insertEvent(
-                    AgentEventEntity(
-                        id = UUID.randomUUID().toString(),
-                        conversationId = convId,
-                        timestamp = System.currentTimeMillis(),
-                        source = "user",
-                        actionType = "message",
-                        content = prompt,
-                        detail = null
-                    )
-                )
 
                 Result.success(convId)
             } else {
