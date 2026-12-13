@@ -409,6 +409,8 @@ class OpenHandsRepository(
             eventDao.deleteEventsForConversation(sampleId)
             conversationDao.deleteConversation(sampleId)
         }
+        eventDao.deleteOfflineEvents()
+        conversationDao.deleteOfflineConversations()
 
         if (templateDao.count() == 0) {
             val defaultTemplates = listOf(
