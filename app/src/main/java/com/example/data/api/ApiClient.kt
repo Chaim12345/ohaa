@@ -14,6 +14,7 @@ import org.json.JSONObject
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
+import java.net.URI
 
 class AuthInterceptor(private val apiKeyProvider: () -> String) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -53,16 +54,17 @@ object ApiClient {
             .writeTimeout(60, TimeUnit.SECONDS)
             .build()
 
-        var sanitizedUrl = baseUrlProvider().trim()
-        if (!sanitizedUrl.startsWith("http://") && !sanitizedUrl.startsWith("https://")) {
-            sanitizedUrl = "https://$sanitizedUrl"
+        val configuredUrl = baseUrlProvider().trim()
+        val sanitizedUrl = if (configuredUrl.contains("://")) configuredUrl else "https://$configuredUrl"
+        val parsedUrl = URI(sanitizedUrl)
+        require(parsedUrl.scheme.equals("https", ignoreCase = true) && !parsedUrl.host.isNullOrBlank()) {
+            "OpenHands endpoint must be a valid HTTPS URL. Plain HTTP endpoints are blocked to protect your API key."
         }
-        if (!sanitizedUrl.endsWith("/")) {
-            sanitizedUrl = "$sanitizedUrl/"
-        }
+        require(parsedUrl.userInfo == null) { "Do not embed credentials in the endpoint URL." }
+        val normalizedUrl = if (sanitizedUrl.endsWith("/")) sanitizedUrl else "$sanitizedUrl/"
 
         return Retrofit.Builder()
-            .baseUrl(sanitizedUrl)
+            .baseUrl(normalizedUrl)
             .client(client)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
