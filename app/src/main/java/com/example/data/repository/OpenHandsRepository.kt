@@ -438,8 +438,3 @@ class OpenHandsRepository(
         eventDao.clearAll()
     }
 }
-    suspend fun clearCache() = withContext(Dispatchers.IO) {
-        conversationDao.clearAll()
-        eventDao.clearAll()
-    }
-}
