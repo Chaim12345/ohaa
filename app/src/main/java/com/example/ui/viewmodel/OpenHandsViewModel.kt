@@ -208,8 +208,11 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         if (message.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSendingMessage = true)
-            repository.sendMessage(conversationId, message)
-            _uiState.value = _uiState.value.copy(isSendingMessage = false)
+            val result = repository.sendMessage(conversationId, message)
+            _uiState.value = _uiState.value.copy(
+                isSendingMessage = false,
+                notificationMessage = result.exceptionOrNull()?.message
+            )
         }
     }
 
