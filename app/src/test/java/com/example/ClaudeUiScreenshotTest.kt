@@ -277,7 +277,7 @@ class ClaudeUiScreenshotTest {
     composeTestRule.setContent {
       MyApplicationTheme(darkTheme = false) {
         SettingsScreen(
-            apiKey = "test-api-key",
+            apiKey = "oh_sk_live_test_placeholder",
             baseUrl = "https://app.all-hands.dev",
             isLoading = false,
             connectionStatus = "Connected to OpenHands Cloud (v1.4.2)",
