@@ -29,6 +29,9 @@ interface ConversationDao {
     @Query("DELETE FROM conversations WHERE id = :id")
     suspend fun deleteConversation(id: String)
 
+    @Query("DELETE FROM conversations WHERE id LIKE 'offline-%'")
+    suspend fun deleteOfflineConversations()
+
     @Query("DELETE FROM conversations")
     suspend fun clearAll()
 }
@@ -49,6 +52,9 @@ interface EventDao {
 
     @Query("DELETE FROM events WHERE conversationId = :conversationId")
     suspend fun deleteEventsForConversation(conversationId: String)
+
+    @Query("DELETE FROM events WHERE conversationId LIKE 'offline-%'")
+    suspend fun deleteOfflineEvents()
 
     @Query("DELETE FROM events")
     suspend fun clearAll()

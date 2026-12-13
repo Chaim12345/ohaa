@@ -135,7 +135,13 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveConfig() {
         val key = _uiState.value.apiKey.trim()
         val url = _uiState.value.baseUrl.trim().ifEmpty { "https://app.all-hands.dev" }
-        repository.updateConfig(key, url)
+        val saveResult = repository.updateConfig(key, url)
+        if (saveResult.isFailure) {
+            _uiState.value = _uiState.value.copy(
+                notificationMessage = saveResult.exceptionOrNull()?.message ?: "Invalid endpoint configuration"
+            )
+            return
+        }
         _uiState.value = _uiState.value.copy(
             notificationMessage = "Saved API credentials & Cloud endpoint"
         )
@@ -208,8 +214,11 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         if (message.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSendingMessage = true)
-            repository.sendMessage(conversationId, message)
-            _uiState.value = _uiState.value.copy(isSendingMessage = false)
+            val result = repository.sendMessage(conversationId, message)
+            _uiState.value = _uiState.value.copy(
+                isSendingMessage = false,
+                notificationMessage = result.exceptionOrNull()?.message
+            )
         }
     }
 
