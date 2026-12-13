@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import com.example.BuildConfig
 import com.example.data.api.ApiClient
 import com.example.data.api.OpenHandsApiService
 import com.example.data.local.AgentEventEntity
@@ -229,8 +230,7 @@ class OpenHandsRepository(
                 Result.success(convId)
             } else {
                 // Server responded with an error: surface it instead of masking
-                // it with a fake local simulation. (Network exceptions below
-                // still fall back to the offline simulation.)
+                // it with a fabricated local result.
                 if (response.code() == 401) {
                     Result.failure(Exception("OpenHands Cloud API Key required. Please configure in Settings."))
                 } else {
