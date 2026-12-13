@@ -46,8 +46,8 @@ val LocalClaudeFonts = staticCompositionLocalOf { SystemClaudeFonts }
  * Decodes the Google Play Services font provider certificates bundled in
  * `res/values/font_certs.xml` into the byte lists [GoogleFont.Provider] wants.
  */
-private fun fontCertificates(context: Context): List<List<Byte>> {
-    val certificates = mutableListOf<List<Byte>>()
+private fun fontCertificates(context: Context): List<List<ByteArray>> {
+    val certificates = mutableListOf<List<ByteArray>>()
     val outer = context.resources.obtainTypedArray(R.array.com_google_android_gms_fonts_certs)
     try {
         for (index in 0 until outer.length()) {
@@ -58,7 +58,7 @@ private fun fontCertificates(context: Context): List<List<Byte>> {
                 if (compact.isEmpty()) return@forEach
                 runCatching {
                     val decoded = Base64.decode(compact, Base64.DEFAULT)
-                    if (decoded.isNotEmpty()) certificates.add(decoded.toList())
+                    if (decoded.isNotEmpty()) certificates.add(listOf(decoded))
                 }
             }
         }

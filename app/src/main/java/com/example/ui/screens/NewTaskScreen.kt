@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.PlayArrow
@@ -243,7 +243,7 @@ fun NewTaskScreen(
             placeholder = { Text("e.g. main") },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Default.CallSplit,
+                    imageVector = Icons.AutoMirrored.Filled.CallSplit,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

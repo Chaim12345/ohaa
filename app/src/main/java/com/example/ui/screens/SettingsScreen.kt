@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.OpenHandsTertiaryDark
 import com.example.ui.theme.StatusReady
 import com.example.ui.theme.StatusWorking
+import com.example.ui.components.ClaudeHeader
 
 @Composable
 fun SettingsScreen(
@@ -92,39 +93,11 @@ fun SettingsScreen(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        ClaudeHeader(
+            title = "Settings",
+            subtitle = "API key, server and appearance",
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Cloud,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = "OpenHands Cloud Config",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "API Key authentication and sandbox server settings",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
@@ -143,7 +143,7 @@ fun OpenHandsApp(
       bottomBar = {
         if (uiState.selectedConversationId == null) {
           val destinations = listOf(
-              AppNavTab.DASHBOARD to ClaudeTab(Icons.Outlined.Chat, "Home", "nav_dashboard"),
+              AppNavTab.DASHBOARD to ClaudeTab(Icons.AutoMirrored.Outlined.Chat, "Home", "nav_dashboard"),
               AppNavTab.TASKS to ClaudeTab(
                   Icons.Outlined.Terminal, "Code", "nav_tasks"),
               AppNavTab.RESOURCES to ClaudeTab(Icons.Outlined.Folder, "Resources", "nav_resources"),

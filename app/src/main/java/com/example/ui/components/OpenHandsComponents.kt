@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
@@ -320,7 +320,9 @@ fun EventItemView(
                                     .padding(vertical = 4.dp),
                             )
                         }
-                        if (isStreaming) {
+                        // A caret on its own line under finished text reads as a
+                        // stray bar; only show it while the bubble is still empty.
+                        if (isStreaming && event.content.isBlank()) {
                             Row(modifier = Modifier.padding(start = 2.dp, top = 2.dp)) {
                                 BlinkingCursor()
                             }
@@ -384,9 +386,9 @@ fun EventItemView(
                     val (icon, toolLabel, tint) = when {
                         isBash -> Triple(Icons.Default.Terminal, "Bash", MaterialTheme.colorScheme.primary)
                         isEdit -> Triple(Icons.Default.Edit, "Edit", MaterialTheme.colorScheme.tertiary)
-                        isObservation -> Triple(Icons.Default.Article, "Output", MaterialTheme.colorScheme.onSurfaceVariant)
+                        isObservation -> Triple(Icons.AutoMirrored.Filled.Article, "Output", MaterialTheme.colorScheme.onSurfaceVariant)
                         else -> Triple(
-                            Icons.Default.Article,
+                            Icons.AutoMirrored.Filled.Article,
                             event.actionType?.replaceFirstChar { it.uppercase() } ?: "Tool",
                             MaterialTheme.colorScheme.onSurfaceVariant
                         )

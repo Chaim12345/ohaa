@@ -58,6 +58,8 @@ import com.example.ui.formatRelativeTime
 import com.example.ui.theme.LocalClaudeFonts
 import com.example.ui.theme.StatusColors
 import java.util.Calendar
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * The Claude-style start screen: a small connection status line, the starburst
@@ -224,12 +226,8 @@ fun DashboardScreen(
                     Spacer(Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (prompt.isNotBlank()) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            )
                             .clickable {
                                 val text = prompt.trim()
                                 prompt = ""
@@ -242,9 +240,18 @@ fun DashboardScreen(
                             .testTag("home_prompt_submit"),
                         contentAlignment = Alignment.Center,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (prompt.isNotBlank()) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                        )
                         Icon(
                             imageVector = Icons.Default.ArrowUpward,
-                            contentDescription = "Start",
+                            contentDescription = if (prompt.isNotBlank()) "Send prompt" else "New session",
                             tint = if (prompt.isNotBlank()) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -420,7 +427,10 @@ private fun ConversationRow(
             modifier = Modifier
                 .size(7.dp)
                 .clip(CircleShape)
-                .background(statusDotColor(conversation.status)),
+                .background(statusDotColor(conversation.status))
+                .semantics {
+                    contentDescription = "Status ${conversation.status.name.lowercase()}"
+                },
         )
     }
 }
