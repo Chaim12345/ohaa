@@ -1,14 +1,13 @@
 package com.example.data.repository
 
 import android.content.Context
-import android.content.SharedPreferences
-import com.example.BuildConfig
 import com.example.data.api.ApiClient
 import com.example.data.api.OpenHandsApiService
 import com.example.data.local.AgentEventEntity
 import com.example.data.local.AppDatabase
 import com.example.data.local.ConversationEntity
 import com.example.data.local.SavedTemplateEntity
+import com.example.data.local.SecurePreferences
 import com.example.data.model.AgentEvent
 import com.example.data.model.ConversationResponse
 import com.example.data.model.ConversationStatus
@@ -31,8 +30,7 @@ class OpenHandsRepository(
     private val context: Context,
     private val database: AppDatabase
 ) {
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences("openhands_prefs", Context.MODE_PRIVATE)
+    private val prefs = SecurePreferences(context)
 
     private val conversationDao = database.conversationDao()
     private val eventDao = database.eventDao()
@@ -40,14 +38,14 @@ class OpenHandsRepository(
 
     var apiKey: String
         get() {
-            val key = prefs.getString("api_key", BuildConfig.OPENHANDS_API_KEY) ?: ""
+            val key = prefs.getString("api_key", BuildConfig.OPENHANDS_API_KEY)
             return if (key == "OPENHANDS_API_KEY_PLACEHOLDER") "" else key
         }
-        set(value) = prefs.edit().putString("api_key", value.trim()).apply()
+        set(value) = prefs.putString("api_key", value.trim())
 
     var baseUrl: String
-        get() = prefs.getString("base_url", "https://app.all-hands.dev") ?: "https://app.all-hands.dev"
-        set(value) = prefs.edit().putString("base_url", value.trim()).apply()
+        get() = prefs.getString("base_url", "https://app.all-hands.dev")
+        set(value) = prefs.putString("base_url", value.trim())
 
     private var apiService: OpenHandsApiService = createApiService()
 
@@ -228,19 +226,6 @@ class OpenHandsRepository(
                     )
                 )
 
-                // Insert initial agent acknowledgment event
-                eventDao.insertEvent(
-                    AgentEventEntity(
-                        id = UUID.randomUUID().toString(),
-                        conversationId = convId,
-                        timestamp = System.currentTimeMillis() + 100,
-                        source = "agent",
-                        actionType = "thought",
-                        content = "Starting workspace sandbox. Cloning repository ${cleanRepo ?: "workspace"} and initializing tools.",
-                        detail = null
-                    )
-                )
-
                 Result.success(convId)
             } else {
                 // Server responded with an error: surface it instead of masking
@@ -263,34 +248,7 @@ class OpenHandsRepository(
                 }
             }
         } catch (e: Exception) {
-            // Local fallback simulation for testing without active network
-            val localId = "offline-" + UUID.randomUUID().toString().take(8)
-            val title = if (prompt.length > 50) prompt.take(47) + "..." else prompt
-            val entity = ConversationEntity(
-                id = localId,
-                title = title,
-                status = "WORKING",
-                selectedRepository = cleanRepo,
-                createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis(),
-                cost = 0.0,
-                messageCount = 1,
-                lastMessage = prompt
-            )
-            conversationDao.insertConversation(entity)
-            eventDao.insertEvent(
-                AgentEventEntity(
-                    id = UUID.randomUUID().toString(),
-                    conversationId = localId,
-                    timestamp = System.currentTimeMillis(),
-                    source = "user",
-                    actionType = "message",
-                    content = prompt,
-                    detail = null
-                )
-            )
-            simulateAgentWorking(localId, prompt, cleanRepo)
-            Result.success(localId)
+            Result.failure(e)
         }
     }
 
@@ -393,19 +351,7 @@ class OpenHandsRepository(
     }
 
     suspend fun sendMessage(conversationId: String, text: String): Result<Unit> = withContext(Dispatchers.IO) {
-        val userEventId = UUID.randomUUID().toString()
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = userEventId,
-                conversationId = conversationId,
-                timestamp = System.currentTimeMillis(),
-                source = "user",
-                actionType = "message",
-                content = text,
-                detail = null
-            )
-        )
-
+        if (text.isBlank()) return@withContext Result.failure(IllegalArgumentException("Message cannot be empty"))
         try {
             val req = SendMessageRequest(listOf(MessageContent(type = "text", text = text)))
             val response = apiService.sendMessage(conversationId, req)
@@ -413,132 +359,12 @@ class OpenHandsRepository(
                 refreshEvents(conversationId)
                 Result.success(Unit)
             } else {
-                Result.failure(Exception("Send failed (HTTP ${response.code()})"))
+                val detail = try { response.errorBody()?.string()?.take(300) } catch (_: Exception) { null }
+                Result.failure(Exception("Send failed (HTTP ${response.code()})" + if (detail.isNullOrBlank()) "" else ": $detail"))
             }
         } catch (e: Exception) {
-            simulateAgentResponse(conversationId, text)
-            Result.success(Unit)
+            Result.failure(e)
         }
-    }
-
-    private suspend fun simulateAgentWorking(conversationId: String, prompt: String, repo: String?) {
-        val now = System.currentTimeMillis()
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 400,
-                source = "agent",
-                actionType = "thought",
-                content = "Analyzing task requirements: \"$prompt\". Inspecting directory structure and codebase files.",
-                detail = null
-            )
-        )
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 800,
-                source = "agent",
-                actionType = "bash",
-                content = "$ git status && ls -la",
-                detail = "On branch main\nYour branch is up to date with 'origin/main'.\n\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n\nUntracked files:\n  package.json\n  src/\n\nno changes added to commit"
-            )
-        )
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 1400,
-                source = "agent",
-                actionType = "thought",
-                content = "Identified target files for modification. Preparing unified diff patch and running test suite in Docker container.",
-                detail = null
-            )
-        )
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 2000,
-                source = "agent",
-                actionType = "edit",
-                content = "FileEdit: Updated module implementation with requested changes.",
-                detail = "--- a/src/index.ts\n+++ b/src/index.ts\n@@ -12,4 +12,6 @@\n- export function run() { return false; }\n+ export function run() {\n+   // Fixed per OpenHands task prompt\n+   return true;\n+ }"
-            )
-        )
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 2600,
-                source = "agent",
-                actionType = "bash",
-                content = "$ npm test",
-                detail = "PASS src/index.test.ts (1.42s)\n  ✓ runs correctly with expected output\n  ✓ handles edge case gracefully\n\nTest Suites: 1 passed, 1 total\nTests:       2 passed, 2 total\nSnapshots:   0 total\nTime:        1.89s"
-            )
-        )
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 3200,
-                source = "agent",
-                actionType = "message",
-                content = "I have successfully analyzed the repository, implemented the requested changes, and verified that all tests are passing. Would you like me to commit and prepare a GitHub Pull Request?",
-                detail = null
-            )
-        )
-        conversationDao.updateStatus(conversationId, "READY", System.currentTimeMillis())
-    }
-
-    private suspend fun simulateAgentResponse(conversationId: String, userText: String) {
-        val now = System.currentTimeMillis()
-        val lower = userText.lowercase()
-        val reply = when {
-            "test" in lower -> {
-                eventDao.insertEvent(
-                    AgentEventEntity(
-                        id = UUID.randomUUID().toString(),
-                        conversationId = conversationId,
-                        timestamp = now + 200,
-                        source = "agent",
-                        actionType = "bash",
-                        content = "$ pytest tests/ -v",
-                        detail = "tests/test_core.py::test_initialization PASSED\ntests/test_core.py::test_execution PASSED\n================ 2 passed in 0.35s ================"
-                    )
-                )
-                "Test suite executed cleanly. 2 passed, 0 failures."
-            }
-            "git" in lower || "pr" in lower || "commit" in lower -> {
-                eventDao.insertEvent(
-                    AgentEventEntity(
-                        id = UUID.randomUUID().toString(),
-                        conversationId = conversationId,
-                        timestamp = now + 200,
-                        source = "agent",
-                        actionType = "bash",
-                        content = "$ git add . && git commit -m \"fix: update implementation via OpenHands agent\"",
-                        detail = "[main a83d91c] fix: update implementation via OpenHands agent\n 2 files changed, 14 insertions(+), 3 deletions(-)"
-                    )
-                )
-                "Committed changes with git SHA `a83d91c`. Ready to push or open Pull Request."
-            }
-            else -> "Acknowledged! Executing follow-up step in OpenHands sandbox environment."
-        }
-
-        eventDao.insertEvent(
-            AgentEventEntity(
-                id = UUID.randomUUID().toString(),
-                conversationId = conversationId,
-                timestamp = now + 500,
-                source = "agent",
-                actionType = "message",
-                content = reply,
-                detail = null
-            )
-        )
-        conversationDao.updateStatus(conversationId, "READY", System.currentTimeMillis())
     }
 
     suspend fun seedInitialDataIfEmpty() = withContext(Dispatchers.IO) {
@@ -590,127 +416,13 @@ class OpenHandsRepository(
             templateDao.insertTemplates(defaultTemplates)
         }
 
-        // Check if conversations empty, insert welcome showcase tasks
-        val convDirect = conversationDao.getConversationDirect("sample-swe-1")
-        if (convDirect == null) {
-            val sample1 = ConversationEntity(
-                id = "sample-swe-1",
-                title = "SWE-Bench: Fix token validation in auth middleware",
-                status = "READY",
-                selectedRepository = "All-Hands-AI/OpenHands",
-                createdAt = System.currentTimeMillis() - 3600000 * 3,
-                updatedAt = System.currentTimeMillis() - 1800000,
-                cost = 0.08,
-                messageCount = 6,
-                lastMessage = "Changes verified. 14 unit tests passed."
-            )
-            val sample2 = ConversationEntity(
-                id = "sample-swe-2",
-                title = "Implement rate limiting middleware for FastAPI",
-                status = "WORKING",
-                selectedRepository = "octocat/Hello-World",
-                createdAt = System.currentTimeMillis() - 1800000,
-                updatedAt = System.currentTimeMillis() - 300000,
-                cost = 0.04,
-                messageCount = 3,
-                lastMessage = "Running sandbox tests..."
-            )
-            conversationDao.insertConversations(listOf(sample1, sample2))
-
-            // Seed events for sample 1
-            val baseTime = System.currentTimeMillis() - 3600000 * 3
-            val sample1Events = listOf(
-                AgentEventEntity(
-                    id = "e1",
-                    conversationId = "sample-swe-1",
-                    timestamp = baseTime,
-                    source = "user",
-                    actionType = "message",
-                    content = "Fix token validation in auth middleware. The Bearer token parsing crashes when header contains extra whitespace.",
-                    detail = null
-                ),
-                AgentEventEntity(
-                    id = "e2",
-                    conversationId = "sample-swe-1",
-                    timestamp = baseTime + 20000,
-                    source = "agent",
-                    actionType = "thought",
-                    content = "I will locate auth middleware in `src/middleware/auth.py` and inspect how `Authorization` header is stripped and split.",
-                    detail = null
-                ),
-                AgentEventEntity(
-                    id = "e3",
-                    conversationId = "sample-swe-1",
-                    timestamp = baseTime + 45000,
-                    source = "agent",
-                    actionType = "bash",
-                    content = "$ grep -rn \"Bearer\" src/",
-                    detail = "src/middleware/auth.py:42:    token = auth_header.split('Bearer ')[1]\nsrc/middleware/auth.py:88:    logger.debug('Validating Bearer token')"
-                ),
-                AgentEventEntity(
-                    id = "e4",
-                    conversationId = "sample-swe-1",
-                    timestamp = baseTime + 70000,
-                    source = "agent",
-                    actionType = "edit",
-                    content = "FileEdit: src/middleware/auth.py",
-                    detail = "@@ -40,4 +40,5 @@\n- token = auth_header.split('Bearer ')[1]\n+ parts = auth_header.strip().split()\n+ if len(parts) != 2 or parts[0].lower() != 'bearer':\n+     raise HTTPException(status_code=401, detail='Invalid Bearer format')\n+ token = parts[1]"
-                ),
-                AgentEventEntity(
-                    id = "e5",
-                    conversationId = "sample-swe-1",
-                    timestamp = baseTime + 110000,
-                    source = "agent",
-                    actionType = "bash",
-                    content = "$ pytest tests/test_auth.py -v",
-                    detail = "tests/test_auth.py::test_valid_bearer PASSED\ntests/test_auth.py::test_bearer_with_whitespace PASSED\ntests/test_auth.py::test_malformed_bearer PASSED\n================ 3 passed in 0.42s ================"
-                ),
-                AgentEventEntity(
-                    id = "e6",
-                    conversationId = "sample-swe-1",
-                    timestamp = baseTime + 130000,
-                    source = "agent",
-                    actionType = "message",
-                    content = "Resolved the crash by safely trimming the Authorization header and validating that exactly two parts exist. All test suites pass successfully!",
-                    detail = null
-                )
-            )
-            eventDao.insertEvents(sample1Events)
-
-            // Seed events for sample 2
-            val sample2Events = listOf(
-                AgentEventEntity(
-                    id = "e20",
-                    conversationId = "sample-swe-2",
-                    timestamp = System.currentTimeMillis() - 1800000,
-                    source = "user",
-                    actionType = "message",
-                    content = "Implement rate limiting middleware for FastAPI using sliding window in memory.",
-                    detail = null
-                ),
-                AgentEventEntity(
-                    id = "e21",
-                    conversationId = "sample-swe-2",
-                    timestamp = System.currentTimeMillis() - 1700000,
-                    source = "agent",
-                    actionType = "thought",
-                    content = "Creating new middleware class `RateLimitMiddleware` with thread-safe deque for sliding window timestamp tracking.",
-                    detail = null
-                ),
-                AgentEventEntity(
-                    id = "e22",
-                    conversationId = "sample-swe-2",
-                    timestamp = System.currentTimeMillis() - 300000,
-                    source = "agent",
-                    actionType = "bash",
-                    content = "$ docker exec -it sandbox pytest tests/test_ratelimit.py",
-                    detail = "[Sandbox: running in ephemeral container...]\nTests in progress"
-                )
-            )
-            eventDao.insertEvents(sample2Events)
-        }
     }
 
+    suspend fun clearCache() = withContext(Dispatchers.IO) {
+        conversationDao.clearAll()
+        eventDao.clearAll()
+    }
+}
     suspend fun clearCache() = withContext(Dispatchers.IO) {
         conversationDao.clearAll()
         eventDao.clearAll()
