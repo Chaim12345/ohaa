@@ -4,20 +4,27 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -28,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.screens.ConversationDetailScreen
 import com.example.ui.screens.DashboardScreen
@@ -35,7 +43,6 @@ import com.example.ui.screens.NewTaskScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TasksScreen
 import com.example.ui.theme.MyApplicationTheme
-import com.example.ui.theme.OpenHandsPrimaryDark
 import com.example.ui.viewmodel.AppNavTab
 import com.example.ui.viewmodel.OpenHandsViewModel
 
@@ -74,34 +81,69 @@ fun OpenHandsApp(
 
   Scaffold(
       modifier = Modifier.fillMaxSize(),
-      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+      containerColor = MaterialTheme.colorScheme.background,
+      snackbarHost = {
+        SnackbarHost(hostState = snackbarHostState) { data ->
+          Snackbar(
+              snackbarData = data,
+              shape = RoundedCornerShape(16.dp),
+              containerColor = MaterialTheme.colorScheme.inverseSurface,
+              contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+          )
+        }
+      },
       bottomBar = {
         if (uiState.selectedConversationId == null) {
-          NavigationBar(
-              containerColor = MaterialTheme.colorScheme.surface,
-              modifier = Modifier.testTag("bottom_nav_bar")
-          ) {
-            val tabs = listOf(
-                Triple(AppNavTab.DASHBOARD, Icons.Default.Dashboard, "Dashboard"),
-                Triple(AppNavTab.TASKS, Icons.AutoMirrored.Filled.FormatListBulleted, "Tasks"),
-                Triple(AppNavTab.NEW_TASK, Icons.Default.AddCircle, "New Task"),
-                Triple(AppNavTab.SETTINGS, Icons.Default.Cloud, "Cloud API")
-            )
-
-            tabs.forEach { (tab, icon, title) ->
-              val selected = uiState.currentTab == tab
-              NavigationBarItem(
-                  selected = selected,
-                  onClick = { viewModel.setTab(tab) },
-                  icon = { Icon(imageVector = icon, contentDescription = title) },
-                  label = { Text(title) },
-                  colors = NavigationBarItemDefaults.colors(
-                      selectedIconColor = OpenHandsPrimaryDark,
-                      selectedTextColor = OpenHandsPrimaryDark,
-                      indicatorColor = OpenHandsPrimaryDark.copy(alpha = 0.15f)
-                  ),
-                  modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
+          Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.background,
+                tonalElevation = 0.dp,
+                modifier = Modifier.testTag("bottom_nav_bar")
+            ) {
+              val tabs = listOf(
+                  Triple(AppNavTab.DASHBOARD, Icons.Default.Home, "Home"),
+                  Triple(AppNavTab.TASKS, Icons.AutoMirrored.Filled.FormatListBulleted, "Tasks"),
+                  Triple(AppNavTab.NEW_TASK, Icons.Default.Add, "New Task"),
+                  Triple(AppNavTab.SETTINGS, Icons.Default.Settings, "Settings")
               )
+
+              tabs.forEach { (tab, icon, title) ->
+                val selected = uiState.currentTab == tab
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { viewModel.setTab(tab) },
+                    icon = {
+                      if (tab == AppNavTab.NEW_TASK) {
+                        // Claude-style compose affordance: raised clay circle.
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) {
+                          Icon(
+                              imageVector = icon,
+                              contentDescription = title,
+                              tint = MaterialTheme.colorScheme.onPrimary,
+                              modifier = Modifier.size(18.dp)
+                          )
+                        }
+                      } else {
+                        Icon(imageVector = icon, contentDescription = title)
+                      }
+                    },
+                    label = { Text(title) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        indicatorColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
+                )
+              }
             }
           }
         }

@@ -10,6 +10,7 @@ import com.example.data.local.AppDatabase
 import com.example.data.local.ConversationEntity
 import com.example.data.local.SavedTemplateEntity
 import com.example.data.model.AgentEvent
+import com.example.data.model.ConversationResponse
 import com.example.data.model.ConversationStatus
 import com.example.data.model.CreateConversationRequest
 import com.example.data.model.InitialMessage
@@ -21,6 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 class OpenHandsRepository(
@@ -73,6 +77,57 @@ class OpenHandsRepository(
     fun getEventsFlow(conversationId: String): Flow<List<AgentEvent>> =
         eventDao.getEventsForConversation(conversationId).map { list -> list.map { it.toDomain() } }
 
+    // Server timestamps are ISO-8601, with or without zone and with arbitrary
+    // fractional digits ("2026-12-12T12:06:15.892328Z"). Normalize fractions
+    // to millis so SimpleDateFormat parses them correctly.
+    private fun parseIsoMillis(value: String?): Long? {
+        if (value.isNullOrBlank()) return null
+        val normalized = value.trim().replace(Regex("(\\.\\d{3})\\d+"), "$1")
+        val hasZone = normalized.endsWith("Z") ||
+            Regex("([+-]\\d{2}:?\\d{2})$").containsMatchIn(normalized)
+        val patterns = if (hasZone) listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'"
+        ) else listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS",
+            "yyyy-MM-dd'T'HH:mm:ss"
+        )
+        for (pattern in patterns) {
+            try {
+                val fmt = SimpleDateFormat(pattern, Locale.US)
+                if (pattern.endsWith("'Z'")) fmt.timeZone = TimeZone.getTimeZone("UTC")
+                return fmt.parse(normalized)?.time
+            } catch (e: Exception) {
+                // try next pattern
+            }
+        }
+        return null
+    }
+
+    // AppConversation has no `status` field: execution_status wins, then sandbox_status.
+    private fun mapConversationStatus(dto: ConversationResponse): String {
+        dto.executionStatus?.lowercase()?.let { exec ->
+            return when (exec) {
+                "running" -> "WORKING"
+                "finished" -> "FINISHED"
+                "error", "stuck" -> "ERROR"
+                "paused", "deleting" -> "PAUSED"
+                "waiting_for_confirmation" -> "WAITING_FOR_SANDBOX"
+                "idle" -> "READY"
+                else -> dto.sandboxStatus?.uppercase() ?: "READY"
+            }
+        }
+        return when (dto.sandboxStatus?.uppercase()) {
+            "STARTING", "MISSING" -> "WAITING_FOR_SANDBOX"
+            "RUNNING" -> "READY"
+            "PAUSED" -> "PAUSED"
+            "ERROR" -> "ERROR"
+            else -> dto.status?.uppercase() ?: "READY"
+        }
+    }
+
     suspend fun checkHealth(): Result<String> = withContext(Dispatchers.IO) {
         try {
             val response = apiService.checkHealth()
@@ -96,11 +151,11 @@ class OpenHandsRepository(
                     ConversationEntity(
                         id = dto.resolvedId,
                         title = dto.title ?: "Task #${dto.resolvedId.take(8)}",
-                        status = dto.status ?: "READY",
+                        status = mapConversationStatus(dto),
                         selectedRepository = dto.selectedRepository,
-                        createdAt = System.currentTimeMillis() - 60000,
-                        updatedAt = System.currentTimeMillis(),
-                        cost = dto.cost ?: 0.0,
+                        createdAt = parseIsoMillis(dto.createdAt) ?: (System.currentTimeMillis() - 60000),
+                        updatedAt = parseIsoMillis(dto.updatedAt) ?: System.currentTimeMillis(),
+                        cost = dto.metrics?.accumulatedCost ?: dto.cost ?: 0.0,
                         messageCount = dto.messageCount ?: 1,
                         lastMessage = dto.lastMessage
                     )
@@ -127,25 +182,30 @@ class OpenHandsRepository(
         repository: String?
     ): Result<String> = withContext(Dispatchers.IO) {
         val cleanRepo = repository?.trim()?.ifEmpty { null }
+        // Client-generated id: the start response is async and often returns
+        // app_conversation_id=null, but the server honors our conversation_id.
+        val clientConversationId = UUID.randomUUID().toString().replace("-", "")
         val req = CreateConversationRequest(
+            conversationId = clientConversationId,
             initialMessage = InitialMessage(
                 content = listOf(MessageContent(type = "text", text = prompt))
             ),
-            selectedRepository = cleanRepo
+            selectedRepository = cleanRepo,
+            generateTitleOnSubmit = true
         )
 
         try {
             val response = apiService.createConversation(req)
             if (response.isSuccessful) {
-                val rawBody = response.body()?.string() ?: ""
-                val dto = ApiClient.parseConversation(rawBody)
-                val convId = dto?.resolvedId ?: UUID.randomUUID().toString()
+                // Start-task response ids refer to the async task, not the
+                // conversation; our client-generated id is the conversation id.
+                val convId = clientConversationId
 
                 val title = if (prompt.length > 50) prompt.take(47) + "..." else prompt
                 val entity = ConversationEntity(
                     id = convId,
-                    title = dto?.title ?: title,
-                    status = dto?.status ?: "WORKING",
+                    title = title,
+                    status = "WORKING",
                     selectedRepository = cleanRepo,
                     createdAt = System.currentTimeMillis(),
                     updatedAt = System.currentTimeMillis(),
@@ -183,37 +243,23 @@ class OpenHandsRepository(
 
                 Result.success(convId)
             } else {
+                // Server responded with an error: surface it instead of masking
+                // it with a fake local simulation. (Network exceptions below
+                // still fall back to the offline simulation.)
                 if (response.code() == 401) {
                     Result.failure(Exception("OpenHands Cloud API Key required. Please configure in Settings."))
                 } else {
-                    // Fallback to local task creation if cloud returns error
-                    val localId = "local-" + UUID.randomUUID().toString().take(8)
-                    val title = if (prompt.length > 50) prompt.take(47) + "..." else prompt
-                    val entity = ConversationEntity(
-                        id = localId,
-                        title = title,
-                        status = "WORKING",
-                        selectedRepository = cleanRepo,
-                        createdAt = System.currentTimeMillis(),
-                        updatedAt = System.currentTimeMillis(),
-                        cost = 0.0,
-                        messageCount = 1,
-                        lastMessage = prompt
-                    )
-                    conversationDao.insertConversation(entity)
-                    eventDao.insertEvent(
-                        AgentEventEntity(
-                            id = UUID.randomUUID().toString(),
-                            conversationId = localId,
-                            timestamp = System.currentTimeMillis(),
-                            source = "user",
-                            actionType = "message",
-                            content = prompt,
-                            detail = null
+                    val errBody = try {
+                        response.errorBody()?.string()?.take(300)
+                    } catch (e: Exception) {
+                        null
+                    }
+                    Result.failure(
+                        Exception(
+                            "Failed to start task (HTTP ${response.code()})" +
+                                if (errBody.isNullOrBlank()) "" else ": $errBody"
                         )
                     )
-                    simulateAgentWorking(localId, prompt, cleanRepo)
-                    Result.success(localId)
                 }
             }
         } catch (e: Exception) {
@@ -254,17 +300,83 @@ class OpenHandsRepository(
             if (response.isSuccessful) {
                 val rawBody = response.body()?.string() ?: ""
                 val events = ApiClient.parseEventList(rawBody)
-                val entities = events.map { ev ->
-                    AgentEventEntity(
-                        id = ev.id ?: UUID.randomUUID().toString(),
-                        conversationId = conversationId,
-                        timestamp = System.currentTimeMillis(),
-                        source = ev.source ?: "agent",
-                        actionType = ev.action ?: ev.type ?: "message",
-                        content = ev.thought ?: ev.message ?: ev.action ?: "Event received",
-                        detail = ev.observation ?: ev.args?.toString(),
-                        isError = false
-                    )
+                val entities = mutableListOf<AgentEventEntity>()
+                for (ev in events) {
+                    val ts = parseIsoMillis(ev.timestamp) ?: System.currentTimeMillis()
+                    val baseId = ev.id ?: UUID.randomUUID().toString()
+                    when (ev.kind) {
+                        "MessageEvent" -> {
+                            val text = ev.llmText?.trim().orEmpty()
+                            if (text.isNotBlank()) {
+                                entities.add(
+                                    AgentEventEntity(
+                                        id = baseId,
+                                        conversationId = conversationId,
+                                        timestamp = ts,
+                                        source = ev.source ?: "agent",
+                                        actionType = "message",
+                                        content = text,
+                                        detail = null
+                                    )
+                                )
+                            }
+                        }
+                        "ActionEvent" -> {
+                            val reasoning = ev.reasoningText?.trim().orEmpty()
+                            if (reasoning.isNotBlank()) {
+                                entities.add(
+                                    AgentEventEntity(
+                                        id = "$baseId-thought",
+                                        conversationId = conversationId,
+                                        timestamp = ts,
+                                        source = "agent",
+                                        actionType = "thought",
+                                        content = reasoning,
+                                        detail = null
+                                    )
+                                )
+                            }
+                            val toolType = when (ev.toolName) {
+                                "terminal" -> "bash"
+                                "file_editor" -> "edit"
+                                else -> ev.toolName ?: "message"
+                            }
+                            val toolContent = when (toolType) {
+                                "bash" -> ev.actionCommand ?: ev.actionSummary ?: "Ran command"
+                                "edit" -> ev.actionSummary ?: ev.actionCommand ?: "Edited file"
+                                else -> ev.actionSummary ?: ev.actionCommand ?: "Tool call"
+                            }
+                            entities.add(
+                                AgentEventEntity(
+                                    id = baseId,
+                                    conversationId = conversationId,
+                                    timestamp = ts,
+                                    source = "agent",
+                                    actionType = toolType,
+                                    content = toolContent,
+                                    detail = ev.actionDetail
+                                )
+                            )
+                        }
+                        "ObservationEvent" -> {
+                            val text = ev.observationText?.trim().orEmpty()
+                            if (text.isNotBlank()) {
+                                entities.add(
+                                    AgentEventEntity(
+                                        id = baseId,
+                                        conversationId = conversationId,
+                                        timestamp = ts,
+                                        source = "environment",
+                                        actionType = "observation",
+                                        content = text,
+                                        detail = null
+                                    )
+                                )
+                            }
+                        }
+                        // SystemPrompt / ConversationStateUpdate / token noise: not rendered.
+                        else -> Unit
+                    }
                 }
                 if (entities.isNotEmpty()) {
                     eventDao.insertEvents(entities)
@@ -299,10 +411,10 @@ class OpenHandsRepository(
             val response = apiService.sendMessage(conversationId, req)
             if (response.isSuccessful) {
                 refreshEvents(conversationId)
+                Result.success(Unit)
             } else {
-                simulateAgentResponse(conversationId, text)
+                Result.failure(Exception("Send failed (HTTP ${response.code()})"))
             }
-            Result.success(Unit)
         } catch (e: Exception) {
             simulateAgentResponse(conversationId, text)
             Result.success(Unit)
