@@ -58,10 +58,22 @@ class OpenHandsRepository(
         )
     }
 
-    fun updateConfig(newKey: String, newUrl: String) {
-        apiKey = newKey
-        baseUrl = if (newUrl.isNotBlank()) newUrl else "https://app.all-hands.dev"
-        apiService = createApiService()
+    fun updateConfig(newKey: String, newUrl: String): Result<Unit> {
+        return try {
+            val normalizedUrl = newUrl.trim().ifEmpty { "https://app.all-hands.dev" }
+            // Validate before persisting so a malformed or HTTP URL cannot crash the UI
+            // or replace the last known-good connection settings.
+            val newService = ApiClient.create(
+                baseUrlProvider = { normalizedUrl },
+                apiKeyProvider = { newKey.trim() }
+            )
+            apiKey = newKey
+            baseUrl = normalizedUrl
+            apiService = newService
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     // Reactive streams from Room
