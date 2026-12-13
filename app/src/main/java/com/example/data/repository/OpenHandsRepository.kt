@@ -142,35 +142,50 @@ class OpenHandsRepository(
 
     suspend fun refreshConversations(): Result<List<OpenHandsConversation>> = withContext(Dispatchers.IO) {
         try {
-            val response = apiService.listConversations()
-            if (response.isSuccessful) {
-                val rawBody = response.body()?.string() ?: ""
-                val dtoList = ApiClient.parseConversationList(rawBody)
-                val entities = dtoList.map { dto ->
-                    ConversationEntity(
-                        id = dto.resolvedId,
-                        title = dto.title ?: "Task #${dto.resolvedId.take(8)}",
-                        status = mapConversationStatus(dto),
-                        selectedRepository = dto.selectedRepository,
-                        createdAt = parseIsoMillis(dto.createdAt) ?: (System.currentTimeMillis() - 60000),
-                        updatedAt = parseIsoMillis(dto.updatedAt) ?: System.currentTimeMillis(),
-                        cost = dto.metrics?.accumulatedCost ?: dto.cost ?: 0.0,
-                        messageCount = dto.messageCount ?: 1,
-                        lastMessage = dto.lastMessage
-                    )
+            val allDtos = linkedMapOf<String, ConversationResponse>()
+            val seenCursors = mutableSetOf<String>()
+            var cursor: String? = null
+            var pages = 0
+            do {
+                val response = apiService.listConversations(limit = 100, pageId = cursor)
+                if (!response.isSuccessful) {
+                    return@withContext if (response.code() == 401) {
+                        Result.failure(Exception("Invalid or missing OpenHands API key (401 Unauthorized). Please update in Settings."))
+                    } else {
+                        Result.failure(Exception("Failed to fetch conversations (HTTP ${response.code()})"))
+                    }
                 }
-                if (entities.isNotEmpty()) {
-                    conversationDao.insertConversations(entities)
+                val rawBody = response.body()?.string().orEmpty()
+                ApiClient.parseConversationList(rawBody).forEach { dto ->
+                    allDtos[dto.resolvedId] = dto
                 }
-                val result = conversationDao.getAllConversations()
-                Result.success(entities.map { it.toDomain() })
-            } else {
-                if (response.code() == 401) {
-                    Result.failure(Exception("Invalid or missing OpenHands API key (401 Unauthorized). Please update in Settings."))
-                } else {
-                    Result.failure(Exception("Failed to fetch conversations (HTTP ${response.code()})"))
+                val next = ApiClient.parseNextPageId(rawBody)
+                if (next != null && !seenCursors.add(next)) {
+                    return@withContext Result.failure(IllegalStateException("OpenHands returned a repeated pagination cursor."))
                 }
+                cursor = next
+                pages++
+            } while (cursor != null && pages < 50)
+
+            if (cursor != null) {
+                return@withContext Result.failure(IllegalStateException("Conversation history exceeds the 5,000 item safety limit."))
             }
+
+            val entities = allDtos.values.map { dto ->
+                ConversationEntity(
+                    id = dto.resolvedId,
+                    title = dto.title ?: "Task #${dto.resolvedId.take(8)}",
+                    status = mapConversationStatus(dto),
+                    selectedRepository = dto.selectedRepository,
+                    createdAt = parseIsoMillis(dto.createdAt) ?: (System.currentTimeMillis() - 60000),
+                    updatedAt = parseIsoMillis(dto.updatedAt) ?: System.currentTimeMillis(),
+                    cost = dto.metrics?.accumulatedCost ?: dto.cost ?: 0.0,
+                    messageCount = dto.messageCount ?: 1,
+                    lastMessage = dto.lastMessage
+                )
+            }
+            if (entities.isNotEmpty()) conversationDao.insertConversations(entities)
+            Result.success(entities.map { it.toDomain() })
         } catch (e: Exception) {
             Result.failure(e)
         }
