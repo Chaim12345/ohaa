@@ -26,7 +26,8 @@ interface OpenHandsApiService {
     // `ids`; listing a user's conversations uses /search.
     @GET("api/v1/app-conversations/search")
     suspend fun listConversations(
-        @Query("limit") limit: Int = 100
+        @Query("limit") limit: Int = 100,
+        @Query("page_id") pageId: String? = null
     ): Response<ResponseBody>
 
     @GET("api/v1/app-conversations")
@@ -45,7 +46,8 @@ interface OpenHandsApiService {
     suspend fun getEvents(
         @Path("id") id: String,
         @Query("limit") limit: Int = 100,
-        @Query("sort_order") sortOrder: String = "TIMESTAMP"
+        @Query("sort_order") sortOrder: String = "TIMESTAMP",
+        @Query("page_id") pageId: String? = null
     ): Response<ResponseBody>
 
     @DELETE("api/v1/app-conversations/{id}")
