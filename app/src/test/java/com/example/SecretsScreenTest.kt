@@ -74,8 +74,8 @@ class SecretsScreenTest {
             )
         )
 
-        assertEquals(1, composeTestRule.onAllNodesWithContentDescription("Delete").fetchSemanticsNodes().size)
-        composeTestRule.onNodeWithContentDescription("Delete").performClick()
+        assertEquals(1, composeTestRule.onAllNodesWithContentDescription("Delete", substring = true).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithContentDescription("Delete", substring = true).performClick()
         composeTestRule.onNodeWithText("Delete").performClick()
         assertEquals(listOf("QA_TEMP"), deleted)
     }

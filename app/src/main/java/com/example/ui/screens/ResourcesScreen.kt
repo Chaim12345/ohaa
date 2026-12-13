@@ -786,6 +786,7 @@ private fun ResourceRow(
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 if (!subtitle.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         subtitle,
                         fontSize = 11.sp,
@@ -797,7 +798,11 @@ private fun ResourceRow(
             onAction?.invoke()
             if (onDelete != null) {
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Delete $title",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         }

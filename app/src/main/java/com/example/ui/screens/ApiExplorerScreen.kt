@@ -39,6 +39,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 
 /**
  * Generic caller for every endpoint in the API catalog. The bespoke screens
@@ -109,7 +115,13 @@ fun ApiExplorerScreen(
         ) {
             Column {
                 OutlinedButton(onClick = { methodMenu = true }, modifier = Modifier.testTag("explorer_method")) {
-                    Text(method)
+                    Text(method, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Choose method",
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
                 DropdownMenu(
                     expanded = methodMenu,
