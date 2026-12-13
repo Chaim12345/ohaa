@@ -71,6 +71,14 @@ object ApiClient {
             .create(OpenHandsApiService::class.java)
     }
 
+    fun parseNextPageId(rawJson: String): String? {
+        return try {
+            JSONObject(rawJson).optString("next_page_id").takeIf { it.isNotBlank() && it != "null" }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun parseConversation(rawJson: String): ConversationResponse? {
         return try {
             val adapter = moshi.adapter(ConversationResponse::class.java)
