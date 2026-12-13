@@ -110,4 +110,12 @@ class ApiParsingTest {
     assertTrue(ApiClient.parseConversationList("[]").isEmpty())
     assertTrue(ApiClient.parseConversationList("""{"items":[]}""").isEmpty())
   }
+  @Test
+  fun `parseNextPageId reads non-empty cursor and ignores null cursors`() {
+    assertEquals("cursor-2", ApiClient.parseNextPageId("""{"items":[],"next_page_id":"cursor-2"}"""))
+    assertEquals(null, ApiClient.parseNextPageId("""{"items":[],"next_page_id":null}"""))
+    assertEquals(null, ApiClient.parseNextPageId("""{"items":[]}"""))
+    assertEquals(null, ApiClient.parseNextPageId(""))
+  }
+
 }
