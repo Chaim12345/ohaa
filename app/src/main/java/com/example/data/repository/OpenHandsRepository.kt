@@ -403,6 +403,13 @@ class OpenHandsRepository(
     }
 
     suspend fun seedInitialDataIfEmpty() = withContext(Dispatchers.IO) {
+        // Remove demo conversations written by older app versions. They were
+        // synthetic examples and must never be shown as real cloud executions.
+        listOf("sample-swe-1", "sample-swe-2").forEach { sampleId ->
+            eventDao.deleteEventsForConversation(sampleId)
+            conversationDao.deleteConversation(sampleId)
+        }
+
         if (templateDao.count() == 0) {
             val defaultTemplates = listOf(
                 SavedTemplateEntity(
