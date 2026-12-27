@@ -292,8 +292,9 @@ class OpenHandsRepository(
             if (cursor != null) requestFailed = true
 
             if (requestFailed) {
-                val localEvents = eventDao.getEventsDirect(conversationId).map { it.toDomain() }
-                Result.success(localEvents)
+                return@withContext Result.failure(
+                    IllegalStateException("Unable to refresh events: the server returned an error or pagination did not complete.")
+                )
             } else {
                 val uniqueEvents = events.distinctBy { it.id ?: "${it.timestamp}:${it.kind}:${it.llmText}" }
                 val entities = mutableListOf<AgentEventEntity>()
@@ -380,8 +381,7 @@ class OpenHandsRepository(
                 Result.success(entities.map { it.toDomain() })
             }
         } catch (e: Exception) {
-            val localEvents = eventDao.getEventsDirect(conversationId).map { it.toDomain() }
-            Result.success(localEvents)
+            Result.failure(e)
         }
     }
 
