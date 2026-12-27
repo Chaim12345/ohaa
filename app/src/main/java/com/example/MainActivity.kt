@@ -160,11 +160,11 @@ fun OpenHandsApp(
             events = events,
             isSendingMessage = uiState.isSendingMessage,
             onBack = { viewModel.closeConversationDetail() },
-            onRefresh = { viewModel.refreshConversations() },
-            onSendMessage = { text ->
+            onRefresh = { viewModel.refreshSelectedConversationEvents() },
+            onSendMessage = { text, onComplete ->
               uiState.selectedConversationId?.let { id ->
-                viewModel.sendFollowUpMessage(id, text)
-              }
+                viewModel.sendFollowUpMessage(id, text, onComplete)
+              } ?: onComplete(false)
             }
         )
       } else {
