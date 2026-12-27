@@ -59,7 +59,7 @@ fun ConversationDetailScreen(
     isSendingMessage: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    onSendMessage: (String) -> Unit,
+    onSendMessage: (String, (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var followUpText by remember { mutableStateOf("") }
@@ -254,8 +254,9 @@ fun ConversationDetailScreen(
                 IconButton(
                     onClick = {
                         if (followUpText.isNotBlank()) {
-                            onSendMessage(followUpText)
-                            followUpText = ""
+                            onSendMessage(followUpText) { sent ->
+                                if (sent) followUpText = ""
+                            }
                         }
                     },
                     enabled = canSend,
