@@ -5,12 +5,16 @@ import com.squareup.moshi.JsonClass
 
 @JsonClass(generateAdapter = true)
 data class CreateConversationRequest(
+    @param:Json(name = "conversation_id") val conversationId: String? = null,
     @param:Json(name = "initial_message") val initialMessage: InitialMessage,
-    @param:Json(name = "selected_repository") val selectedRepository: String? = null
+    @param:Json(name = "selected_repository") val selectedRepository: String? = null,
+    @param:Json(name = "generate_title_on_submit") val generateTitleOnSubmit: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class InitialMessage(
+    @param:Json(name = "role") val role: String = "user",
+    @param:Json(name = "run") val run: Boolean = true,
     @param:Json(name = "content") val content: List<MessageContent>
 )
 
@@ -22,7 +26,14 @@ data class MessageContent(
 
 @JsonClass(generateAdapter = true)
 data class SendMessageRequest(
-    @param:Json(name = "content") val content: List<MessageContent>
+    @param:Json(name = "content") val content: List<MessageContent>,
+    @param:Json(name = "role") val role: String = "user",
+    @param:Json(name = "run") val run: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
+data class MetricsSnapshot(
+    @param:Json(name = "accumulated_cost") val accumulatedCost: Double? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -37,10 +48,15 @@ data class ConversationResponse(
     @param:Json(name = "updated_at") val updatedAt: String? = null,
     @param:Json(name = "cost") val cost: Double? = null,
     @param:Json(name = "message_count") val messageCount: Int? = null,
-    @param:Json(name = "last_message") val lastMessage: String? = null
+    @param:Json(name = "last_message") val lastMessage: String? = null,
+    @param:Json(name = "execution_status") val executionStatus: String? = null,
+    @param:Json(name = "sandbox_status") val sandboxStatus: String? = null,
+    @param:Json(name = "metrics") val metrics: MetricsSnapshot? = null
 ) {
+    // Start-task responses carry both a task id and app_conversation_id; the
+    // conversation id must win over the task id.
     val resolvedId: String
-        get() = id ?: appConversationId ?: conversationId ?: "unknown"
+        get() = appConversationId ?: id ?: conversationId ?: "unknown"
 }
 
 @JsonClass(generateAdapter = true)
@@ -50,18 +66,20 @@ data class ConversationListResponse(
     @param:Json(name = "total") val total: Int? = null
 )
 
-@JsonClass(generateAdapter = true)
+// Flat, pre-extracted view of a server event (populated by ApiClient's org.json
+// parser, which understands the real Message/Action/Observation event shapes).
 data class EventResponse(
-    @param:Json(name = "id") val id: String? = null,
-    @param:Json(name = "timestamp") val timestamp: String? = null,
-    @param:Json(name = "source") val source: String? = null,
-    @param:Json(name = "action") val action: String? = null,
-    @param:Json(name = "thought") val thought: String? = null,
-    @param:Json(name = "observation") val observation: String? = null,
-    @param:Json(name = "message") val message: String? = null,
-    @param:Json(name = "event_type") val eventType: String? = null,
-    @param:Json(name = "type") val type: String? = null,
-    @param:Json(name = "args") val args: Map<String, Any?>? = null
+    val id: String? = null,
+    val timestamp: String? = null,
+    val source: String? = null,
+    val kind: String? = null,
+    val toolName: String? = null,
+    val llmText: String? = null,
+    val reasoningText: String? = null,
+    val actionCommand: String? = null,
+    val actionSummary: String? = null,
+    val actionDetail: String? = null,
+    val observationText: String? = null
 )
 
 @JsonClass(generateAdapter = true)

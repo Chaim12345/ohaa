@@ -135,7 +135,13 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveConfig() {
         val key = _uiState.value.apiKey.trim()
         val url = _uiState.value.baseUrl.trim().ifEmpty { "https://app.all-hands.dev" }
-        repository.updateConfig(key, url)
+        val saveResult = repository.updateConfig(key, url)
+        if (saveResult.isFailure) {
+            _uiState.value = _uiState.value.copy(
+                notificationMessage = saveResult.exceptionOrNull()?.message ?: "Invalid endpoint configuration"
+            )
+            return
+        }
         _uiState.value = _uiState.value.copy(
             notificationMessage = "Saved API credentials & Cloud endpoint"
         )
@@ -204,12 +210,36 @@ class OpenHandsViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun sendFollowUpMessage(conversationId: String, message: String) {
-        if (message.isBlank()) return
+    fun sendFollowUpMessage(
+        conversationId: String,
+        message: String,
+        onComplete: (Boolean) -> Unit
+    ) {
+        if (message.isBlank()) {
+            onComplete(false)
+            return
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSendingMessage = true)
-            repository.sendMessage(conversationId, message)
-            _uiState.value = _uiState.value.copy(isSendingMessage = false)
+            val result = repository.sendMessage(conversationId, message)
+            _uiState.value = _uiState.value.copy(
+                isSendingMessage = false,
+                notificationMessage = result.exceptionOrNull()?.message
+                    ?: "Follow-up message sent"
+            )
+            onComplete(result.isSuccess)
+        }
+    }
+
+    fun refreshSelectedConversationEvents() {
+        val conversationId = _uiState.value.selectedConversationId ?: return
+        viewModelScope.launch {
+            val result = repository.refreshEvents(conversationId)
+            _uiState.value = _uiState.value.copy(
+                notificationMessage = result.exceptionOrNull()?.let {
+                    "Unable to refresh events: ${it.message ?: "Unknown error"}"
+                }
+            )
         }
     }
 

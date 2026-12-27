@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,15 +26,12 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,17 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.OpenHandsPrimaryDark
-import com.example.ui.theme.OpenHandsTertiaryDark
+import com.example.ui.components.ClaudeTextField
 
 @Composable
 fun SettingsScreen(
@@ -71,62 +64,36 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var showApiKey by remember { mutableStateOf(false) }
+    val healthy = connectionHealthy == true
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 20.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(OpenHandsPrimaryDark.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Cloud,
-                    contentDescription = null,
-                    tint = OpenHandsPrimaryDark,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = "OpenHands Cloud Config",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "API Key authentication and sandbox server settings",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Cloud connection and API access",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // Connection Status Banner
         if (connectionStatus != null) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (connectionHealthy == true)
-                        Color(0xFF1F3526)
-                    else
-                        Color(0xFF3B271F)
-                ),
-                shape = RoundedCornerShape(12.dp),
+            Surface(
+                color = if (healthy) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
@@ -137,128 +104,161 @@ fun SettingsScreen(
                     modifier = Modifier.padding(14.dp)
                 ) {
                     Icon(
-                        imageVector = if (connectionHealthy == true) Icons.Default.CheckCircle else Icons.Default.Warning,
+                        imageVector = if (healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
                         contentDescription = null,
-                        tint = if (connectionHealthy == true) Color(0xFF3FB950) else Color(0xFFF0883E),
-                        modifier = Modifier.size(20.dp)
+                        tint = if (healthy) MaterialTheme.colorScheme.tertiary
+                        else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = connectionStatus,
-                        fontSize = 12.sp,
-                        color = Color.White,
-                        lineHeight = 16.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
         }
 
-        // OpenHands Cloud API Key Input
         Text(
-            text = "OpenHands Cloud API Key",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Bearer token generated in your OpenHands Cloud account under Settings > API Keys.",
-            fontSize = 11.sp,
+            text = "OPENHANDS CLOUD",
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedTextField(
-            value = apiKey,
-            onValueChange = onApiKeyChanged,
-            placeholder = { Text("Paste your OpenHands API Key here") },
-            leadingIcon = {
-                Icon(imageVector = Icons.Default.Key, contentDescription = null, tint = OpenHandsPrimaryDark)
-            },
-            trailingIcon = {
-                IconButton(onClick = { showApiKey = !showApiKey }) {
-                    Icon(
-                        imageVector = if (showApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = if (showApiKey) "Hide Key" else "Show Key"
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "API key",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = "Bearer token from your OpenHands Cloud account under Settings > API Keys.",
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ClaudeTextField(
+                        value = apiKey,
+                        onValueChange = onApiKeyChanged,
+                        placeholder = "Paste your API key",
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Key,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { showApiKey = !showApiKey }) {
+                                Icon(
+                                    imageVector = if (showApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = if (showApiKey) "Hide key" else "Show key",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        containerColor = Color.Transparent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_api_key_input")
                     )
                 }
-            },
-            visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = OpenHandsPrimaryDark,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("settings_api_key_input")
-        )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Text(
+                    text = "Server endpoint",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = "Default: https://app.all-hands.dev — or a self-hosted sandbox server.",
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ClaudeTextField(
+                        value = baseUrl,
+                        onValueChange = onBaseUrlChanged,
+                        placeholder = "https://app.all-hands.dev",
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Cloud,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        containerColor = Color.Transparent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_base_url_input")
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Cloud Server Base URL
-        Text(
-            text = "OpenHands Server Endpoint",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Default: https://app.all-hands.dev. Or specify a self-hosted Sandbox Server URL.",
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = baseUrl,
-            onValueChange = onBaseUrlChanged,
-            placeholder = { Text("https://app.all-hands.dev") },
-            leadingIcon = {
-                Icon(imageVector = Icons.Default.Cloud, contentDescription = null, tint = OpenHandsPrimaryDark)
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = OpenHandsPrimaryDark,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("settings_base_url_input")
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Buttons Row
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
         ) {
             Button(
                 onClick = onSaveConfig,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OpenHandsPrimaryDark),
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(50.dp)
                     .testTag("save_config_button")
             ) {
-                Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = Color.White)
+                Icon(imageVector = Icons.Default.Save, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Save Credentials", fontWeight = FontWeight.Bold, color = Color.White)
+                Text("Save", fontWeight = FontWeight.Medium)
             }
 
             OutlinedButton(
                 onClick = onTestConnection,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(50.dp)
                     .testTag("test_connection_button")
             ) {
                 if (isLoading) {
@@ -266,82 +266,76 @@ fun SettingsScreen(
                 } else {
                     Icon(imageVector = Icons.Default.NetworkCheck, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Test Connection")
+                    Text("Test connection", fontWeight = FontWeight.Medium)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // API Key Instructions Card
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "How to get an OpenHands Cloud API Key:",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    text = "Getting an API key",
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "1. Sign in to your account at https://app.all-hands.dev\n" +
-                            "2. Navigate to Settings > API Keys tab\n" +
-                            "3. Click \"Create API Key\" and give it a label\n" +
-                            "4. Copy the generated key and paste it above\n" +
-                            "5. The app uses the Bearer token for V1 API endpoints (/api/v1/app-conversations)",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp
+                    text = "1. Sign in at https://app.all-hands.dev\n" +
+                            "2. Open Settings > API Keys\n" +
+                            "3. Create a key and copy it here\n" +
+                            "The key is sent as a Bearer token to the V1 API endpoints.",
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Cache reset button
         OutlinedButton(
             onClick = onClearCache,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.error
+            ),
             modifier = Modifier
                 .fillMaxWidth()
+                .height(48.dp)
                 .testTag("clear_cache_button")
         ) {
             Icon(imageVector = Icons.Default.DeleteSweep, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Reset Local Database Cache")
+            Text("Reset local cache", fontWeight = FontWeight.Medium)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // About info
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "OpenHands Agent Platform",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    text = "About OpenHands",
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "OpenHands (formerly OpenDevin by All-Hands-AI) is an open-source AI software development agent capable of modifying code, running bash commands, browsing the web, and running docker sandboxes.",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 16.sp
+                    text = "OpenHands (All-Hands-AI) is an open-source AI software development agent that can modify code, run commands, browse the web, and work in docker sandboxes.",
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
