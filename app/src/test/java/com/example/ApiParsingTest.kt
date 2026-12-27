@@ -111,6 +111,22 @@ class ApiParsingTest {
     assertTrue(ApiClient.parseConversationList("""{"items":[]}""").isEmpty())
   }
   @Test
+  fun `ApiClient rejects plain HTTP endpoints`() {
+    try {
+      ApiClient.create({ "http://example.com" }, { "test-key" })
+      throw AssertionError("HTTP endpoint should be rejected")
+    } catch (expected: IllegalArgumentException) {
+      assertTrue(expected.message?.contains("HTTPS") == true)
+    }
+  }
+
+  @Test
+  fun `ApiClient accepts HTTPS endpoints`() {
+    val service = ApiClient.create({ "https://example.com" }, { "test-key" })
+    assertTrue(service.toString().isNotBlank())
+  }
+
+  @Test
   fun `parseNextPageId reads non-empty cursor and ignores null cursors`() {
     assertEquals("cursor-2", ApiClient.parseNextPageId("""{"items":[],"next_page_id":"cursor-2"}"""))
     assertEquals(null, ApiClient.parseNextPageId("""{"items":[],"next_page_id":null}"""))
